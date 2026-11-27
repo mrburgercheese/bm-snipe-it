@@ -1,5 +1,328 @@
 # Changelog
 
+## [1.9.44] - 2026-11-27 16:40
+### Pengelompokan Menu Sidebar Audit & Pemeliharaan (Treeview)
+- **Restrukturisasi Menu Kustom Sidebar**:
+  - Mengelompokkan menu **Analisa Hardware** dan **Cleaning Panel & Rack** ke dalam satu Parent Menu / Treeview Dropdown baru bernama **Audit & Pemeliharaan** (`fa-tasks text-aqua`).
+  - Menghapus duplikasi menu *Cleaning Panel & Rack* yang sebelumnya berada di dalam dropdown *Assets* sehingga navigasi sidebar menjadi lebih ringkas, rapi, dan terorganisir.
+  - Menjaga active route state tetap otomatis terbuka saat teknisi mengakses rute `analisa*` maupun `cleaning*`.
+
+## [1.9.43] - 2026-11-27 15:36
+### Penyesuaian Compact View Rangkuman Edisi Windows (Top 6)
+- **Keseimbangan Tinggi Visual (Top 6 Rows)**:
+  - Mengubah batasan default baris pada panel **Rangkuman Edisi Windows Terpasang** dari 10 menjadi **6 baris teratas (Top 6)** agar tinggi kartu presisi dan simetris dengan panel Sebaran Jenis Lisensi OS di sebelah kiri.
+  - Sisa 11 edisi lainnya dirangkum ke dalam tombol toggle `Lihat 11 Edisi Lainnya (Show More)`.
+
+## [1.9.42] - 2026-11-27 15:34
+### Perbaikan Interaksi Toggle Show More Edisi Windows
+- **Perbaikan Script & Event Handling**:
+  - Memperbaiki penempatan blok JavaScript pada `windows_license_summary.blade.php` agar langsung berada di dalam `@section('content')` (sebelumnya berada di `@section('moar_scripts')` yang tidak ter-yield di layout Snipe-IT).
+  - Menambahkan fungsi native `toggleOsMore()` dengan handler inline `onclick="toggleOsMore()"` pada tombol untuk menjamin respon toggle instan tanpa ketergantungan urutan muat jQuery.
+
+## [1.9.41] - 2026-11-27 15:31
+### Penyesuaian Kolom Tabel Rincian Aset
+- **Penghapusan Kolom Lisensi Snipe-IT**:
+  - Menghapus kolom **Lisensi Snipe-IT** dari tabel rincian aset di `resources/views/custom/windows_license_summary.blade.php` sesuai arahan user.
+  - Mengoptimasi controller `WindowsLicenseReportController.php` dengan menghapus kueri relasi `license_seats` yang tidak lagi diperlukan, sehingga waktu loading halaman menjadi jauh lebih ringan dan cepat.
+
+## [1.9.40] - 2026-11-27 15:30
+### Pembersihan Data Master Lisensi Akses CCTV
+- **Pembersihan & Checkin Otomatis Lisensi CCTV**:
+  - Melakukan check-in otomatis terhadap 194 *license seats* CCTV yang sebelumnya ter-assign ke staf/aset lengkap dengan audit log check-in resmi Snipe-IT.
+  - Menghapus 229 record master lisensi CCTV (`Akses CCTV - ...` dan `Hak Akess CCTV hikconnect`) beserta seluruh 2.300 seats terkait.
+  - Memastikan 36 master lisensi resmi software & infrastruktur (Windows 10/11, Office, McAfee, RAS AD, ISP Indibiz/CBN/Indosat) tetap utuh, aman, dan bersih di menu `/licenses`.
+  - Membersihkan seluruh cache sistem Laravel Snipe-IT (`artisan optimize:clear`).
+
+## [1.9.39] - 2026-11-27 15:25
+### Peningkatan UI Rangkuman Edisi Windows (Top 10 + Show More)
+- **Compact View & Show More Toggle**:
+  - Membatasi tampilan default pada panel **Rangkuman Edisi Windows Terpasang** hanya untuk 10 edisi teratas (Top 10).
+  - Menambahkan tombol interaktif `Lihat X Edisi Lainnya (Show More)` dengan animasi smooth `slideToggle()` dan toggle kembali ke `Ciutkan (Show Less)`.
+  - Menjaga proporsi dan tinggi visual kartu dashboard agar seimbang dan rapi tanpa scrolling berlebihan ke bawah.
+
+## [1.9.38] - 2026-11-27 15:23
+### Fitur Verifikasi Tautan Lisensi di Dashboard
+- **Tombol & Tautan Verifikasi Lisensi Aset**:
+  - Menambahkan kueri pemetaan `license_seats` (berdasarkan `asset_id` dan `assigned_to` staf) serta pencocokan otomatis 5-digit Partial Key fisik terhadap seluruh serial lisensi resmi yang terdaftar di Snipe-IT pada `WindowsLicenseReportController.php`.
+  - Menambahkan kolom baru **Lisensi Snipe-IT** pada tabel rincian aset di `resources/views/custom/windows_license_summary.blade.php`:
+    - Menampilkan tombol hijau berlabel nama lisensi (contoh: `Windows 10 Professional`, `Windows GGWA`) yang mengelink langsung ke halaman master lisensi (`/licenses/{id}`).
+    - Menampilkan tombol info biru jika kunci fisik hasil audit WinRM cocok dengan serial lisensi volume/GGWA resmi Snipe-IT.
+    - Menampilkan tombol pintasan `Tab Lisensi` (`/hardware/{id}#licenses`) untuk memudahkan staf IT melakukan assign/checkout lisensi baru secara instan.
+
+## [1.9.37] - 2026-11-27 15:20
+### Peningkatan Dashboard Lisensi & Otomasi Penjadwalan
+- **Rangkuman Edisi Windows**:
+  - Menambahkan kalkulasi agregasi Edisi Windows (`_snipeit_operating_system_3`) pada `WindowsLicenseReportController.php`.
+  - Menambahkan visualisasi sebaran Edisi Windows (progress bar & badge unit/persentase) berdampingan dengan Jenis Lisensi pada `resources/views/custom/windows_license_summary.blade.php`.
+  - Menambahkan opsi filter dropdown `Edisi Windows` pada form pencarian/filter di dashboard.
+- **Scheduler Audit WinRM Harian**:
+  - Mendaftarkan Windows Scheduled Task `BM-Daily-WinRM-Windows-License-Audit` yang berjalan setiap hari pukul 10:00 WIB untuk mengeksekusi `scripts/ops/audit_windows_licenses_winrm.py`.
+
+## [1.9.36] - 2026-11-27 15:15
+### Fitur Baru, Custom Submenu & Pembersihan UI
+- **Pembersihan Menu CCTV**: Menghapus item menu `Bulk Checkout CCTV` dan `Bulk Checkin CCTV` dari sidebar dropdown `Licenses` di `resources/views/layouts/default.blade.php` agar navigasi lisensi kembali bersih dan terfokus.
+- **Modul Analisa Lisensi OS Windows**:
+  - Menambahkan Custom Field baru pada Fieldset ID 2 (`PERANGKAT PC/LAPTOP`):
+    - `JENIS LISENSI OS` (ID 22 — `_snipeit_jenis_lisensi_os_22`) tipe Listbox (Dropdown) dengan opsi: `OEM:DM (UEFI BIOS Pabrikan)`, `Volume: MAK / GGWA`, `Retail: Digital License (HWID)`, `Retail: FPP / ESD (Key Manual)`, `Volume: KMS (Server Lokal)`, `Trial / Belum Teraktivasi`, `Non-Windows (Linux / Proxmox)`.
+    - `PARTIAL KEY OS` (ID 23 — `_snipeit_partial_key_os_23`) tipe Text untuk 5-digit product key.
+  - Membangun Controller `WindowsLicenseReportController.php` untuk kalkulasi KPI eksekutif, akumulasi persentase lisensi, dan ekspor CSV/Excel berstandar UTF-8 BOM.
+  - Membangun View Blade `resources/views/custom/windows_license_summary.blade.php` dengan Bento KPI Cards, visual distribution progress bar, form filter dinamis, dan interactive DataTables (sort & search).
+  - Mendaftarkan route `custom/windows-license-summary` dan `custom/windows-license-summary/export` di `routes/web.php`.
+  - Mendaftarkan sub-menu sidebar `Rangkuman Lisensi OS` pada menu treeview `Licenses` di `resources/views/layouts/default.blade.php`.
+  - Mengembangkan skrip audit `scripts/ops/audit_windows_licenses_winrm.py` yang berhasil memindai 227 PC klien dan menyinkronkan 68 unit PC aktif langsung ke database Snipe-IT.
+
+## [1.9.35] - 2026-11-19 10:39
+### Data konfigurasi Snipe-IT (tanpa perubahan kode)
+- Mendaftarkan supplier/vendor baru **`PE - ILHAM SERVICE (Service Printer Panggilan)`** (ID 37) via REST API `POST /api/v1/suppliers` menggunakan `Lexa-API-Token`:
+  - `phone`: `+62 812-1784-8758` | `contact`: Ilham | `city`: SURABAYA | `state`: JAWA TIMUR | `country`: ID
+  - `notes`: `Jasa service printer panggilan (on-site), area Surabaya.`
+  - Field `address`, `email`, `url`, `zip` dikosongkan sesuai data yang tersedia.
+- Verifikasi read-back `GET /api/v1/suppliers/37` mengembalikan `HTTP 200` dengan seluruh atribut sesuai draft; belum ada aset/lisensi/komponen terhubung (`assets_count: 0`).
+
+## [1.9.34] - 2026-11-19 09:50
+### Data konfigurasi Snipe-IT (tanpa perubahan kode)
+- Menambahkan manufacturer `GENESIS` (ID 81) dan menyempurnakan spesifikasi 6 unit komponen fan cooler LGA 1150 di Ruang Server Krian (ID 9), pembelian langsung non-PO bertanggal 2026-11-19 dengan foto stiker fisik terverifikasi:
+  - `COM-261119001` (ID 241): `FAN COOLER GENESIS - LGA 1150` (Merek: GENESIS ID 81)
+  - `COM-261119002` (ID 242): `FAN COOLER NIDEC - LGA 1150` (Merek: NIDEC ID 80, F90T12NS1B7-64A01C1)
+  - `COM-261119003` (ID 243): `FAN COOLER GENESIS - LGA 1150` (Merek: GENESIS ID 81)
+  - `COM-261119004` (ID 244): `FAN COOLER GENESIS - LGA 1150` (Merek: GENESIS ID 81)
+  - `COM-261119005` (ID 245): `FAN COOLER NIDEC - LGA 1150` (Merek: NIDEC ID 80, F90T12NS1B7-64A01C1)
+  - `COM-261119006` (ID 246): `FAN COOLER NIDEC - LGA 1150` (Merek: NIDEC ID 80, DC 12V 0.28A)
+- Seluruh 6 unit terhubung dengan foto fisik masing-masing (HTTP 200) via REST API `Lexa-API-Token`.
+
+## [1.9.33] - 2026-11-19 09:49
+### Data konfigurasi Snipe-IT (tanpa perubahan kode)
+- Menambahkan merek NIDEC (ID 80) dan mendaftarkan delapan komponen fan cooler LGA 1150, `COM-261119001`–`COM-261119008` (ID 241–248), masing-masing 1 unit dengan foto terpisah di Ruang Server Krian, pembelian langsung non-PO. Unit 005/006 memakai merek NIDEC; merek enam lainnya belum terverifikasi. Tanggal pembelian dikosongkan karena belum dikonfirmasi; kode 007 berdasarkan konfirmasi pengguna, stiker fotonya perlu pemeriksaan visual ulang. Seluruh record dan stok belum checkout diverifikasi.
+
+## [1.9.33] - 2026-11-19 09:26
+### Data konfigurasi Snipe-IT (tanpa perubahan kode)
+- Menambahkan kategori komponen `COOLER FAN - LGA 1700` (ID 70) dan mendaftarkan komponen `COM-261119009` (ID 240), 1 unit DeepCool LGA Gen 12 di Ruang Server Krian, pembelian langsung non-PO. Foto dan record diverifikasi melalui API.
+
+## [1.9.33] - 2026-11-11 12:08
+### Added
+- **Sub Menu & Fitur Live "Report by Category" pada Menu Reports Snipe-IT (`/reports/by-category`)**:
+  - **Integrasi Submenu Sidebar**: Menambahkan item submenu `Report by Category` pada navigasi sidebar utama di bawah dropdown `Reports` (`resources/views/layouts/default.blade.php`), tepat di bawah *Custom Asset Report*.
+  - **Akumulasi Seluruh Aset Secara Default**: Saat dibuka pertama kali (tanpa filter/Semua Kategori), sistem menampilkan data live akumulasi seluruh 1.467 aset aktif PT Bestari Mulia, dilengkapi panel matriks rekapitulasi 31 kategori aset dengan rincian total unit, terpasang, stock, perbaikan, dan rusak.
+  - **6 Kartu Bento KPI Status Dinamis**:
+    1. *Total Aset*: Total unit dalam kategori terpilih (atau akumulasi semua).
+    2. *Asset Terpasang*: Jumlah unit yang aktif terpakai oleh user atau lokasi fisik.
+    3. *Ready Stock*: Jumlah unit standby siap deploy di gudang / ruang server.
+    4. *Dalam Perbaikan*: Jumlah unit yang sedang dalam masa perawatan / perbaikan IT.
+    5. *Rusak & Kanibal*: Jumlah unit berstatus rusak, part kanibal, atau scrap.
+    6. *Tool IT & Lainnya*: Unit tool operasional IT, aset dipinjamkan, dan produksi.
+    - Setiap kartu KPI dapat diklik untuk langsung memfilter tabel data secara instan (*clickable quick filter*).
+  - **Filter Interaktif Live via AJAX**:
+    - Dropdown filter kategori dinamis dilengkapi jumlah unit di samping nama kategori.
+    - Baris horizontal pill/chips kategori populer (Semua, PC Desktop, CCTV, Monitor, Laptop, Switch, Printer, Access Point, dll.) untuk perpindahan kategori sekali klik.
+    - Filter tambahan: Status operasional, Perusahaan (*Company*), Lokasi, dan Pencarian teks bebas (Tag, Nama, Serial, User, IP).
+    - Mekanisme AJAX memperbarui angka kartu KPI, banner kategori, dan tabel data tanpa full reload halaman, serta menyinkronkan query URL browser via `history.pushState`.
+  - **Ekspor Excel (.xls)**: Tombol *Export Excel* menghasilkan lembar kerja terformat lengkap dengan kop PT Bestari Mulia, parameter filter aktif, ringkasan KPI, dan seluruh detail kolom aset.
+  - **Berkas Terkait**:
+    - `app/Http/Controllers/CategoryReportController.php`
+    - `resources/views/custom/reports_by_category.blade.php`
+    - `resources/views/custom/reports_by_category_table_partial.blade.php`
+    - `resources/views/custom/reports_by_category_excel.blade.php`
+    - `resources/views/layouts/default.blade.php`
+    - `routes/web.php`
+    - `scripts/deployment/deploy_bmsnipeit.py`
+  - Telah dideploy dan diverifikasi live di server produksi `172.16.152.45`.
+
+## [1.9.32] - 2026-11-10 13:07
+### Changed
+- **Penyesuaian Nilai Default Kondisi & Catatan Temuan untuk Status Pending**:
+  - Mengubah kondisi default saat generate jadwal bulanan dari sebelumnya `'Baik & Bersih'` menjadi `'Belum Pengecekan'` (`catatan = null`).
+  - Memperbarui view cetak (`cleaning_print.blade.php`) dan tabel dashboard (`cleaning_index.blade.php`) agar baris dengan status *Pending* menampilkan teks abu-abu miring `"Belum Pengecekan"` (bukan teks 'Baik & Bersih' sebelum unit benar-benar diperiksa).
+  - Memperbarui fungsi `resetRealisasi()` di `RackCleaningController.php` agar saat jadwal di-reset ke pending, kondisi kembali ke `'Belum Pengecekan'` dan catatan temuan dibersihkan.
+  - Memperbarui data eksisting baris berstatus *Pending* di database `st76_bm_rack_cleanings`.
+  - Dideploy ke server produksi `172.16.152.45` dan cache views dibersihkan.
+
+## [1.9.31] - 2026-11-10 13:04
+### Changed
+- **Penyederhanaan Blok Tanda Tangan Cetak Checklist Cleaning (`cleaning_print.blade.php`)**:
+  - Menghapus kolom tanda tangan ke-3 (*Mengetahui: Dept Head / Manajer Pabrik*) sesuai permintaan user.
+  - Menyesuaikan tata letak blok pengesahan menjadi 2 kolom simetris seimbang (50% - 50% rata tengah, lebar 80% halaman):
+    1. **Pelaksana Pemeliharaan**: Moh. Zulham Fahmi (Teknisi / Staff IT Support)
+    2. **Diperiksa & Disetujui Oleh**: Bakhtiyar Sierad (IT Unit Head)
+  - Perubahan dideploy ke server produksi `172.16.152.45` dan cache views dibersihkan.
+
+## [1.9.30] - 2026-11-10 13:02
+### Fixed
+- **Perbaikan Kontras Warna & Keterbacaan Teks Kartu KPI (`cleaning_index.blade.php`)**:
+  - **Penyebab**: CSS bawaan Snipe-IT meng-override tag `<h3>` dan `<p>` dengan warna teks abu-abu gelap `#373636` sehingga angka metrik dan label pada kartu KPI bergradien gelap menjadi tenggelam/tidak terlihat.
+  - **Solusi**:
+    1. Memaksa warna putih terang mutlak (`color: #ffffff !important;`) pada seluruh angka (`.inner h3`) dan label (`.inner p`) kartu KPI dengan tambahan efek *text-shadow* halus (`0 2px 4px rgba(0,0,0,0.35)`).
+    2. Menyesuaikan palet gradien 4 kartu Bento KPI agar lebih kaya dan berdaya kontras tinggi (Biru Royal, Hijau Emerald, Oranye Amber, dan Ungu Indigo).
+    3. Memperbaiki tampilan Tag Aset menjadi badge monospaced berlatar biru muda (`.badge-asset-tag`) dan badge status *Pending*/*Completed* yang tegas dan jelas terbaca.
+    4. Perubahan dideploy ke server produksi `172.16.152.45` dan cache views dibersihkan.
+
+## [1.9.29] - 2026-11-10 12:58
+### Changed
+- **Penyempurnaan & Perapihan UI Modal Input Realisasi Cleaning (`cleaning_index.blade.php`)**:
+  - **Eliminasi Teks Menumpuk (Anti-Overlap)**: Mengubah seluruh baris checkbox native yang tumpang tindih dengan teks menjadi **kartu checklist interaktif (*interactive check tiles*)** bergrid 2 kolom lengkap dengan indikator centang dinamis, judul tebal, deskripsi jelas, dan efek hover.
+  - **Hero Header Aset**: Mendesain ulang blok informasi aset dengan badge Tag Aset monospaced berlatar biru, pill periode, tipografi tebal, dan ikon lokasi fisik.
+  - **Modern Upload Dropzone**: Mengganti input file bawaan browser yang kaku dengan dropzone card beraksen warna (Before: Amber, After: Emerald), ikon representatif, live image preview, nama file, dan tombol clear/reset.
+  - **Styling Input & Tombol**: Menyelaraskan border input form, dropdown kondisi, dan tombol submit bergradien emerald hijau dengan efek bayangan elegan.
+
+## [1.9.28] - 2026-11-10 11:58
+### Added
+- **Modul Pemeliharaan Rutin Cleaning Box Panel & Rack Jaringan (`/cleaning`)**:
+  - **Arsitektur Hybrid Native Bridge**: Menggunakan tabel data mandiri `st76_bm_rack_cleanings` untuk menampung siklus bulanan, 5 poin checklist kebersihan (debu fisik luar dalam, kerapian kabel patch cord, exhaust fan berputar normal, kondisi switch/OTB, indikator LED normal), foto before & after, serta otentikasi staf pelaksana dan atasan mengetahui.
+  - **Auto-Sync ke Maintenance Bawaan Snipe-IT**: Ketika realisasi disimpan, backend secara otomatis membuat/memperbarui record di tabel `st76_maintenances` bawaan Snipe-IT (dengan `supplier_id = 2` INTERN - PT BESTARI MULIA, jenis 'Pemeliharaan Rutin', catatan lengkap poin checklist, dan lampiran foto hasil kerja) sehingga riwayat cleaning otomatis tampil di profil aset dan menu Maintenance bawaan serta memicu notifikasi Telegram via `MaintenanceObserver`.
+  - **Siklus Bulanan Otomatis & Manual**: Auto-generate jadwal bulanan untuk 15 titik Box Panel & Rack Jaringan pabrik Krian, serta tombol `[⚡ Sinkron Jadwal Aset]` untuk generate manual kapan saja.
+  - **Reporting & Print Checklist A4 Landscape (`/cleaning/print`)**: Lembar cetak formal siap print/Save PDF dengan Kop Surat PT Bestari Mulia, KPI ringkasan, matriks checklist seluruh titik panel, lampiran galeri foto Before vs After berdampingan, dan 3 kolom pengesahan tanda tangan (Staf IT, Unit Head IT, dan Dept Head).
+  - **Akses Menu Sidebar Ganda**: Menu `Cleaning Panel & Rack` ditempatkan langsung di sidebar utama (di bawah *Analisa Hardware*) dan di dalam submenu *Assets* (di bawah *Maintenances*).
+  - **Cadangan Keamanan**: Dilakukan full backup database MySQL (`backup_before_cleaning_20261110_114939.sql`) dan backup berkas routes/views sebelum eksekusi.
+- **Berkas Terkait**:
+  - `app/Http/Controllers/RackCleaningController.php`
+  - `resources/views/custom/cleaning_index.blade.php`
+  - `resources/views/custom/cleaning_print.blade.php`
+  - `routes/web.php`
+  - `resources/views/layouts/default.blade.php`
+  - `scripts/deployment/deploy_bmsnipeit.py`
+
+## [1.9.27] - 2026-11-10 09:16
+### Changed
+- **Penyederhanaan Kolom Tag Aset pada Analisa Hardware (`resources/views/custom/hardware_analysis.blade.php`)**:
+  - Menghilangkan ikon barcode `<i class="fa fa-barcode"></i>` dari badge tag aset agar tampilan lebih bersih, minimalis, dan langsung menampilkan kode tag aset (`CAM-XXXXX` / `PBM-XXXXX`).
+  - Menambahkan properti CSS `white-space: nowrap;` pada class `.badge-tag` untuk memastikan nomor tag aset tetap utuh dalam satu baris horizontal tanpa terpotong/turun ke baris baru.
+  - Perubahan dideploy ke server BMSnipeIT (`172.16.152.45`) dan cache views Laravel dibersihkan.
+
+## [1.9.26] - 2026-11-10 09:12
+### Fixed
+- **Perbaikan Server Error 500 pada Generate Laporan Mutasi Komponen (`/components/mutation-report`)**:
+  - **Penyebab**: Terjadi `ViewException: Call to undefined method App\Models\User::fullName()` pada berkas view `components_mutation_report.blade.php`. Pada rilis Snipe-IT v8, method `fullName()` pada `UserPresenter` telah dinonaktifkan/dikomentari oleh core Snipe-IT sehingga pemanggilan `->present()->fullName()` memicu fatal error.
+  - **Solusi**: Mengganti seluruh pemanggilan nama user dengan atribut standar native Snipe-IT `$user->display_name ?: trim($user->first_name . ' ' . $user->last_name)` pada:
+    1. Header cetak laporan (`components_mutation_report.blade.php`).
+    2. Target entitas mutasi tipe User (`components_mutation_report.blade.php`, `components_mutation_log.blade.php`, dan `components_mutation_excel.blade.php`).
+    3. Kolom tanda tangan pembuat laporan (`components_mutation_report.blade.php`).
+    4. Feedback flash message bulk checkout lisensi (`routes/web.php`) dan tabel lisensi (`bulk_checkin_license.blade.php`).
+  - Berhasil dideploy ke server produksi dan diverifikasi pengujian simulasi render laporan dengan parameter tanggal `date_from=2026-11-01&date_to=2026-11-10` menghasilkan status HTTP 200 OK (73.4 KB) tanpa kendala.
+
+## [1.9.25] - 2026-11-10 09:05
+### Added
+- **Penyusunan Master Registry Kustomisasi & Panduan Migrasi Upgrade Snipe-IT**:
+  - Menyusun dokumen master registry komprehensif: [`Docs/Analisa/BMSNIPEIT_CUSTOM_FEATURES_REGISTRY.md`](../../Docs/Analisa/BMSNIPEIT_CUSTOM_FEATURES_REGISTRY.md).
+  - Memetakan seluruh 22 berkas kustom (Controllers, Views, Observers, Listeners, Routes, Templates, HTACCESS).
+  - Mendokumentasikan nilai kunci database Snipe-IT (Custom Fields `_snipeit_*`, Status Labels, Location IDs, Category IDs) untuk perlindungan integritas data saat upgrade.
+  - Memperbarui skrip pemulihan master di server Linux (`restore_telegram_patch.sh`) untuk mendukung otomatisasi pemulihan seluruh 22 berkas kustom dan validasi sintaks PHP pasca upgrade Snipe-IT.
+  - Memperbarui dokumentasi repositori lokal [`README.md`](README.md) dan skrip Python deployer [`scripts/deployment/deploy_bmsnipeit.py`](../../scripts/deployment/deploy_bmsnipeit.py).
+
+## [1.9.24] - 2026-11-10 08:58
+### Added
+- **Modul Analisa Hardware 100% Dinamis & Real-Time Processor Mapping (`/analisa/hardware`)**:
+  - **Menu Sidebar `Analisa Hardware`**: Mengaktifkan kembali menu `Analisa Hardware` di sidebar utama (`resources/views/layouts/default.blade.php`) dan memposisikannya tepat di atas menu `Assets` (di bawah menu cepat *Track Cepat*) dengan rute langsung ke `route('hardware.analisa.index')`.
+  - **100% Query Dinamis Real-Time**: Tidak menggunakan tabel terpisah, tidak menggunakan snapshot statis, dan tidak memerlukan status label kustom. Query dijalankan langsung terhadap field `_snipeit_jenis_processor_12` di tabel aset Snipe-IT. Saat teknisi mengupdate/mengganti spesifikasi processor pada unit PC (melalui tombol aksi *Edit Spek*), data pada halaman analisa seketika ikut ter-update secara otomatis saat di-reload.
+  - **Bento KPI Metrics Real-Time**:
+    - **Intel Pentium**: 55 unit (Target utama peremajaan PC).
+    - **Total Non-Core (Legacy)**: 65 unit (Pentium 55 unit + Celeron/Atom 10 unit).
+    - **Intel Core Series (Modern)**: 158 unit (Core i3, i5, i7 standar operasional).
+    - **Total PC Terdata**: 223 unit aset PC aktif dengan data spesifikasi processor.
+  - **Quick Filter Tabs**:
+    - `[Pentium Series]` (Default aktif).
+    - `[Semua Non-Core (Pentium + Celeron + Atom)]`.
+    - `[Celeron & Atom]`.
+    - `[Core Series (i3/i5/i7)]`.
+    - `[Semua CPU Terdata]`.
+  - **Filter Interaktif Lengkap**:
+    - Dropdown Varian Processor spesifik dinamis (menghitung dan mengelompokkan unit per model CPU dari database).
+    - Dropdown Perusahaan (Company).
+    - Dropdown Lokasi (Location).
+    - Dropdown Status Aset.
+    - Live Search bar (mencari berdasarkan Tag Aset, Nama PC, Nama User Pemakai, Processor, RAM, Perusahaan).
+    - Pilihan baris per halaman (25, 50, 100, 250 unit).
+  - **Tabel Data & Aksi Cepat**:
+    - Tag Aset (badge link ke detail hardware).
+    - Nama Perangkat & Model.
+    - Pengguna (Assigned To User) atau badge status ketersediaan.
+    - Perusahaan & Lokasi.
+    - Processor dengan badge berwarna kontras sesuai generasi (Amber untuk Pentium, Rose untuk Celeron/Atom, Hijau untuk Core).
+    - Spesifikasi RAM dan Storage (Kapasitas & Tipe).
+    - Tombol Aksi Cepat: `[✏️ Edit Spek]` langsung membuka form edit aset di tab baru untuk mempercepat input saat upgrade selesai, dan `[👁️ Detail]` untuk melihat riwayat unit.
+  - **Fitur Export Spreadsheet Excel (`.xls`)**:
+    - Template resmi `hardware_analysis_excel.blade.php` dengan kop surat PT Bestari Mulia, kartu metrik KPI, dan format tabel data rapi.
+  - **Backend Controller & Deployment**:
+    - Method `hardwareAnalysis(Request $request)` pada `HardwareAnalisaController.php`.
+    - Rute `analisa/hardware` dan `custom/analisa-hardware` pada `routes/web.php`.
+    - Sinkronisasi deployment produksi via `deploy_bmsnipeit.py`.
+
+## [1.9.23] - 2026-11-10 08:48
+### Removed
+- **Pencopotan Modul Analisa Hardware & Pembersihan Relasi Database**:
+  - **Menu Sidebar `Analisa Hardware`**: Menghapus seluruh blok menu dropdown `Analisa Hardware` beserta sub-menunya (`CPU Intel (Non-Core)` dan `Laporan Progress Upgrade`) dari sidebar utama (`resources/views/layouts/default.blade.php`).
+  - **Widget Dashboard Utama**: Menghapus widget box `Agenda Upgrade Hardware PC Non-Core` dari dashboard utama (`resources/views/dashboard.blade.php`).
+  - **Rute Sistem**: Menghapus rute-rute `analisa/*` (`analisa/cpu-intel-noncore`, `analisa/toggle-upgrade-status`, `analisa/progress-report`, `analisa/create-snapshot`, `analisa/delete-snapshot`, `analisa/print-report`, `analisa/components-list`, `analisa/complete-upgrade`) dari `routes/web.php`.
+  - **Controller Refactoring**: Membersihkan seluruh method lama analisa hardware dari `HardwareAnalisaController.php` sembari mempertahankan method aktif modul komponen (`componentStockSummary`, `componentMutationLog`, dan `componentMutationReport`).
+  - **Pembersihan Relasi Database (Database Clean-up)**:
+    - Mereset 3 unit aset (`PBM-230413016`, `PBM-230624003`, `CAM-230828024`) yang berstatus `Terjadwal Upgrade` (Status ID: 17) kembali ke status asal yaitu `Asset Terpasang` (Status ID: 4 / Deployed).
+    - Menghapus record status label `Terjadwal Upgrade` (ID: 17) dari tabel `status_labels` sehingga database bersih dari relasi status usang.
+  - **Pembersihan Berkas & Snapshot**:
+    - Menghapus berkas snapshot JSON `/storage/app/upgrade_snapshots.json`.
+    - Menghapus direktori views remote `/resources/views/analisa/` dan berkas shell patch pemulihan usang.
+    - Menghapus berkas view lokal usang (`cpu_intel_noncore.blade.php`, `progress_report.blade.php`, `print_report.blade.php`, `cleaning_agenda.blade.php`, `print_cleaning_report.blade.php`, `restore_analisa_patch.sh`).
+
+## [1.9.22] - 2026-11-10 08:37
+### Added
+- **Fitur Generate Report Mutasi Komponen dengan Dinamis Range Date (`/components/mutation-report`)**:
+  - **Tombol Interaktif Generate Report**: Menambahkan tombol `[Generate Report]` berwarna kuning/oranye di header kanan atas dan di samping tombol filter pada halaman Log Mutasi Komponen.
+  - **Modal Pemilihan Rentang Tanggal Dinamis (`#modal-generate-report`)**:
+    - **Pilihan Cepat Preset Rentang Waktu (Quick Presets)**: Tombol instan 1-klik untuk *Hari Ini*, *7 Hari Terakhir*, *30 Hari Terakhir*, *Bulan Ini*, *Bulan Lalu*, *Tahun Ini*, dan *Semua Riwayat*, yang secara otomatis menghitung dan mengisi kolom tanggal `date_from` dan `date_to`.
+    - **Input Manual Tanggal Dinamis**: Kolom tanggal awal (*Dari*) dan tanggal akhir (*Sampai*) yang dapat disesuaikan bebas oleh teknisi.
+    - **Filter Tambahan Opsional**: Opsi menyaring jenis mutasi tertentu (*Checkout, Checkin, Create, Update, Delete*), kategori komponen, atau kata kunci pencarian.
+    - **Dua Opsi Output di Modal**:
+      1. `[🖨️ Cetak / Simpan PDF (A4)]`: Membuka tampilan laporan formal A4 Landscape di tab baru siap cetak atau simpan ke PDF.
+      2. `[📥 Export ke Excel]`: Mengunduh file spreadsheet `.xls` log mutasi sesuai rentang tanggal yang dipilih.
+  - **Dokumen Laporan Formal A4 Landscape (`resources/views/custom/components_mutation_report.blade.php`)**:
+    - Mengusung tata letak resmi PT Bestari Mulia: Kop surat resmi, nomor dokumen dinamis `RPT-IT-MUT-YYYYMM`, tanggal & jam cetak (WIB), identitas pencetak, dan teks label periode dinamis.
+    - Bento KPI Summary Box: Total Transaksi, Dipasang ke Aset (Out), Dicopot / Gudang (In), Registrasi Baru, dan Akumulasi Unit Fisik.
+    - Tabel audit mutasi rapi dan bergaris tajam dengan penyesuaian CSS cetak `@media print` (menyembunyikan floating action bar dan memaksimalkan kontras cetak).
+    - Blok 3 Tanda Tangan Formal: Dibuat Oleh (Teknisi IT), Diperiksa Oleh (IT Unit Head), dan Mengetahui (Dept Head).
+  - **Backend Controller & Routing**:
+    - Menambahkan method `componentMutationReport(Request $request)` pada `HardwareAnalisaController.php`.
+    - Mendaftarkan rute `components/mutation-report` pada `routes/web/components.php` dan `routes/web.php`.
+    - Sukses dideploy ke server produksi via `deploy_bmsnipeit.py`.
+
+## [1.9.21] - 2026-11-10 08:30
+### Added
+- **Sub-Menu & Halaman Khusus Log Mutasi Komponen (`/components/mutation-log`)**:
+  - **Penambahan Submenu Log Mutasi**: Menambahkan item menu `Log Mutasi` pada dropdown *treeview* Components di sidebar utama (`resources/views/layouts/default.blade.php`), lengkap dengan ikon `fa-history text-yellow`, pengecekan active state yang presisi, dan perbaikan filter active pada menu `List All`.
+  - **Modul Jejak Audit & Mutasi Komponen Lengkap (`resources/views/custom/components_mutation_log.blade.php`)**:
+    - **4 Bento KPI Metrik Mutasi**: Kartu metrik responsif AdminLTE untuk *Total Transaksi*, *Dipasang ke Aset (Out / Checkout)*, *Dicopot / Masuk Gudang (In / Checkin)*, dan *Registrasi Stok Baru (Create)*.
+    - **Filter Mutasi Komprehensif**: Filter dinamis berdasarkan Tipe Aksi (*Checkout, Checkin from, Create, Update, Delete*), Kategori Komponen (dropdown dinamis), Rentang Tanggal (Dari Tanggal & Sampai Tanggal), dan Pencarian Instan (mencakup Nama Part, Serial S/N, Model Number, Tag Aset, Nama Aset PC/Server, Nama Admin/Teknisi, serta Catatan Transaksi).
+    - **Tabel Log Mutasi Terstruktur**: Kolom No, Tanggal & Jam Mutasi (WIB), Badge Jenis Mutasi dengan kode warna khusus, Kategori, Komponen Part (dengan link detail dan penanda soft-delete), Kuantitas Mutasi (`-1`, `+1`, unit), Target Aset (Nama PC/Server + Tag Aset dengan link ke hardware), Eksekutor/Teknisi, serta Catatan Keperluan.
+    - **Pagination & Pilihan Baris**: Dukungan pagination Laravel (`25`, `50`, `100` baris) dengan preservasi seluruh parameter query filter aktif (`appends($request->all())`).
+  - **Fitur Export Rekapitulasi Mutasi ke Microsoft Excel (`.xls`)**:
+    - Menyediakan template spreadsheet resmi `resources/views/custom/components_mutation_excel.blade.php` via parameter `?export=excel`.
+    - Dilengkapi banner header resmi PT Bestari Mulia, rincian kriteria filter aktif, Bento KPI summary, serta tabel audit mutasi dengan formatting nomor dan teks serial/tag yang aman dari pemangkasan Excel.
+  - **Backend Controller & Routing**:
+    - Menambahkan method `componentMutationLog(Request $request)` pada `HardwareAnalisaController.php` dengan eager loading relasi polymorphic `item` (Component), `target` (Asset/User), dan `adminuser` (User) dengan klausa `withTrashed()`.
+    - Mendaftarkan rute `components/mutation-log` pada `routes/web/components.php` serta alias rute pada `routes/web.php`.
+    - Menambahkan mapping deployment pada `scripts/deployment/deploy_bmsnipeit.py` dan sukses dideploy serta diverifikasi langsung pada server produksi BMSnipeIT.
+
+## [1.9.20] - 2026-11-09 14:25
+### Added
+- **Sub-Menu & Halaman Khusus Akumulasi Stok Komponen per Kategori (`/components/stock-summary`)**:
+  - **Sidebar Dropdown Treeview Components**: Mengubah menu *single-link* Components pada `resources/views/layouts/default.blade.php` menjadi submenu *treeview* yang mencakup:
+    1. `Semua Komponen` (Tabel standar bawaan Snipe-IT: `route('components.index')`).
+    2. `Akumulasi Stok` (Halaman akumulasi hierarkis baru: `route('components.stock_summary')`).
+    3. `Tambah Komponen` (Form registrasi komponen baru: `route('components.create')`).
+  - **Dedicated View Akumulasi Stok (`custom/components_stock_summary.blade.php`)**:
+    - **Fitur Export Rekapitulasi Stok ke Excel (`.xls`)**: Menambahkan tombol dan backend handler export spreadsheet Microsoft Excel lengkap dengan 2 bagian terstruktur: Ringkasan Stok per Kategori serta Rincian Lengkap Seluruh Item Komponen Ready (Kategori, Nama Part, Model, Serial S/N, Lokasi Gudang, Total, Sisa, Status) dengan styling tabel resmi.
+    - **Input Search Proporsional & Ringkas**: Memperkecil lebar kotak input pencarian menjadi 260px (tinggi 28px) dengan ikon kaca pembesar yang pas dan presisi sehingga tidak lagi membentang panjang berlebih melintasi layar.
+    - **Restorasi Ukuran Proporsional 4 Bento KPI Card**: Mengembalikan 4 kartu ringkasan metrik (Kategori Ready, Total Fisik, Terpasang di Aset, dan Sisa Ready) menjadi besar dan proporsional seperti semula dengan font angka 26px, ikon beraksen warna (aqua, purple, yellow, green), serta deskripsi ringkas, sembari mempertahankan baris tabel di bawahnya tetap rapi dan compact.
+    - **Compact Table Layout (Mode Rapat)**: Memperkecil padding baris tabel kategori (`6px 10px`) dan sub-tabel rincian komponen (`4px 8px`), mengecilkan font header, serta merampingkan bento info-box (`52px`) agar muat lebih banyak data tanpa perlu scroll berlebih.
+    - **Live Search Realtime Vanilla JS (Bebas Lag & Dependensi)**: Mengimplementasikan handler `oninput="filterComponentStock(this.value)"` berbasis Vanilla JS native yang langsung mengeksekusi filter instan secara realtime: menyembunyikan kategori yang tidak cocok, otomatis membuka (*auto-expand*) kategori dan komponen yang sesuai dengan kata kunci (seperti `ssd`, `ram`, `psu`), serta menampilkan badge jumlah kategori yang cocok.
+    - **Filter Eksklusif Stok Tersedia (Ready Only)**: Menghilangkan seluruh baris komponen yang berstatus habis (`sisa == 0`) dari sub-tabel rincian komponen agar teknisi hanya melihat stok fisik yang siap deploy/checkout tanpa terganggu unit yang telah terpasang.
+    - **Filter Kategori Aktif**: Kategori yang ditampilkan otomatis disaring hanya pada kategori yang memiliki sisa stok tersedia (`totalRemaining > 0`).
+    - **Bento KPI Bar**: Ringkasan Total Kategori Komponen, Total Unit Fisik, Terpasang di Aset, dan Sisa Stok Ready to Deploy.
+    - **Hierarchical Collapsible Table**: Tabel kategori komponen interaktif yang dapat di-klik untuk membuka/menutup rincian seluruh item komponen (Nama, Model, Serial, Gudang, Total, Terpakai, Sisa, Status, dan Tombol Checkout/Detail).
+    - **Progress Bar Ketersediaan**: Indikator persentase ketersediaan stok fisik per kategori.
+    - **Toolbar Interaktif Cerdas**: Live instant search (kategori, nama part, model, serial) dengan auto-expand, filter chip cepat (`Semua`, `Ready Saja`, `Stok Habis`), serta tombol `[Buka Semua]` dan `[Tutup Semua]`.
+  - **Backend Controller & Routing**:
+    - Menambahkan method `componentStockSummary` pada `HardwareAnalisaController.php` dengan eager loading relasi Category, Component, dan Location.
+    - Mendaftarkan rute `components/stock-summary` pada `routes/web/components.php` (diprioritaskan sebelum resource controller) serta alias fallback pada `routes/web.php`.
+    - Mengintegrasikan deployment otomatis dan backup remote aman via `deploy_bmsnipeit.py`.
+
+
 ## [1.9.19] - 2026-10-07 16:30
 ### Added
 - **Integrasi Reverse Lookup Tabel Database Plugin Barang Rusak (BS) & Form Analisa Hardware (FAH) ke Track Cepat**:

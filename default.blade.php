@@ -1385,6 +1385,27 @@
                             </li>
                         @endcan
                         @can('index', \App\Models\Asset::class)
+                            <li class="treeview{{ (request()->is(['analisa*', 'custom/analisa-hardware*', 'cleaning*', 'custom/cleaning*']) ? ' active' : '') }}">
+                                <a href="#">
+                                    <i class="fa fa-tasks text-aqua fa-fw"></i>
+                                    <span>Audit & Pemeliharaan</span>
+                                    <x-icon type="angle-left" class="pull-right fa-fw"/>
+                                </a>
+                                <ul class="treeview-menu">
+                                    <li{!! (request()->is('analisa*') || request()->is('custom/analisa-hardware*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('hardware.analisa.index') }}">
+                                            <i class="fa fa-calculator text-blue fa-fw"></i>
+                                            <span>Analisa Hardware</span>
+                                        </a>
+                                    </li>
+                                    <li{!! (request()->is('cleaning*') || request()->is('custom/cleaning*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('custom.cleaning.index') }}">
+                                            <i class="fa fa-server text-teal fa-fw"></i>
+                                            <span>Cleaning Panel & Rack</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
                             <li class="treeview{{ ((request()->is('statuslabels/*') || request()->is(['hardware*', 'maintenances*'])) ? ' active' : '') }}">
                                 <a href="#">
                                     <x-icon type="assets" class="fa-fw" />
@@ -1534,7 +1555,7 @@
                             </li>
                         @endcan
                         @can('view', \App\Models\License::class)
-                            <li class="treeview{{ (request()->is('licenses*') || request()->is('bulkcheckoutlicense') || request()->is('bulkcheckinlicense') ? ' active' : '') }}">
+                            <li class="treeview{{ (request()->is('licenses*') || request()->is('custom/windows-license-summary*') ? ' active' : '') }}">
                                 <a href="#">
                                     <x-icon type="licenses" class="fa-fw"/>
                                     <span>{{ trans('general.licenses') }}</span>
@@ -1555,16 +1576,10 @@
                                             </a>
                                         </li>
                                     @endcan
-                                    <li{!! (request()->is('bulkcheckoutlicense') ? ' class="active"' : '') !!}>
-                                        <a href="{{ url('bulkcheckoutlicense') }}">
-                                            <i class="fa fa-key fa-fw"></i>
-                                            <span>Bulk Checkout CCTV</span>
-                                        </a>
-                                    </li>
-                                    <li{!! (request()->is('bulkcheckinlicense') ? ' class="active"' : '') !!}>
-                                        <a href="{{ url('bulkcheckinlicense') }}">
-                                            <i class="fa fa-undo fa-fw"></i>
-                                            <span>Bulk Checkin CCTV</span>
+                                    <li{!! (request()->is('custom/windows-license-summary*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('custom.windows_license_summary') }}">
+                                            <i class="fa fa-windows fa-fw text-aqua"></i>
+                                            <span>Rangkuman Lisensi OS</span>
                                         </a>
                                     </li>
                                 </ul>
@@ -1587,11 +1602,40 @@
                             </li>
                         @endcan
                         @can('view', \App\Models\Component::class)
-                            <li id="components-sidenav-option"{!! (request()->is('components*') ? ' class="active"' : '') !!}>
-                                <a href="{{ route('components.index') }}">
+                            <li class="treeview{{ (request()->is('components*') || request()->is('custom/components*') ? ' active' : '') }}" id="components-sidenav-option">
+                                <a href="#" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=5" : ''}}>
                                     <x-icon type="components" class="fa-fw" />
                                     <span>{{ trans('general.components') }}</span>
+                                    <x-icon type="angle-left" class="pull-right fa-fw"/>
                                 </a>
+                                <ul class="treeview-menu">
+                                    <li{!! (request()->is('components') || (request()->is('components/*') && !request()->is('components/create') && !request()->is('components/stock-summary*') && !request()->is('components/mutation-log*')) ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('components.index') }}">
+                                            <x-icon type="circle" class="text-grey fa-fw"/>
+                                            <span>{{ trans('general.list_all') }}</span>
+                                        </a>
+                                    </li>
+                                    <li{!! (request()->is('components/stock-summary*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('components.stock_summary') }}">
+                                            <i class="fa fa-cubes text-green fa-fw"></i>
+                                            <span>Akumulasi Stok</span>
+                                        </a>
+                                    </li>
+                                    <li{!! (request()->is('components/mutation-log*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('components.mutation_log') }}">
+                                            <i class="fa fa-history text-yellow fa-fw"></i>
+                                            <span>Log Mutasi</span>
+                                        </a>
+                                    </li>
+                                    @can('create', \App\Models\Component::class)
+                                        <li{!! (request()->is('components/create') ? ' class="active"' : '') !!}>
+                                            <a href="{{ route('components.create') }}">
+                                                <x-icon type="circle" class="text-grey fa-fw"/>
+                                                <span>{{ trans('general.create') }}</span>
+                                            </a>
+                                        </li>
+                                    @endcan
+                                </ul>
                             </li>
                         @endcan
                         @can('view', \App\Models\PredefinedKit::class)
@@ -1771,6 +1815,11 @@
                                             {{ trans('general.custom_report') }}
                                         </a>
                                     </li>
+                                    <li {{!! (request()->is('reports/by-category*') ? ' class="active"' : '') !!}}>
+                                        <a href="{{ route('reports.by_category') }}">
+                                            Report by Category
+                                        </a>
+                                    </li>
                                     <li {{!! (request()->is('reports/audit') ? ' class="active"' : '') !!}}>
                                         <a href="{{ route('reports.audit') }}">
                                             {{ trans('general.audit_report') }}</a>
@@ -1813,31 +1862,7 @@
                             </li>
                         @endcan
 
-                        <!-- Menu Analisa Hardware (Added by Lexa) -->
-                        <li class="treeview{!! (request()->is('analisa/*') ? ' active' : '') !!}">
-                            <a href="#">
-                                <i class="fa fa-calculator fa-fw"></i>
-                                <span>Analisa Hardware</span>
-                                <span class="pull-right-container">
-                                    <i class="fa fa-angle-left pull-right"></i>
-                                </span>
-                            </a>
-                            <ul class="treeview-menu">
-                                <li{!! (request()->is('analisa/cpu-intel-noncore') ? ' class="active"' : '') !!}>
-                                    <a href="{{ route('hardware.analisa.cpu_intel_noncore') }}">
-                                        <i class="fa fa-microchip text-blue fa-fw"></i>
-                                        <span>CPU Intel (Non-Core)</span>
-                                    </a>
-                                </li>
-                                <li{!! (request()->is('analisa/progress-report') ? ' class="active"' : '') !!}>
-                                    <a href="{{ route('hardware.analisa.progress_report') }}">
-                                        <i class="fa fa-line-chart text-purple fa-fw"></i>
-                                        <span>Laporan Progress Upgrade</span>
-                                    </a>
-                                </li>
 
-                            </ul>
-                        </li>
 
 
 
