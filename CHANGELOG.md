@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.45] - 2026-11-27 16:43
+### Pengelompokan Menu Sidebar Aksi Cepat IT (Treeview)
+- **Restrukturisasi Tombol & Menu Operasional Cepat**:
+  - Mengelompokkan 5 menu aksi operasional kustom (**Update Lokasi Cepat**, **Pinjam & Kembali**, **Perbaikan Cepat**, **Tarik Aset Rusak**, dan **Track Cepat**) ke dalam satu Parent Menu / Treeview Dropdown baru bernama **Aksi Cepat IT** (`fa-bolt text-yellow`).
+  - Navigasi sidebar kini terbagi rapi menjadi 2 kluster kustom utama: **Aksi Cepat IT** (transaksi/modal) dan **Audit & Pemeliharaan** (analisa/preventive).
+  - Menjaga active route state `hardware/track-cepat*` agar accordion tetap terbuka saat berada di modul Track Cepat.
+
 ## [1.9.44] - 2026-11-27 16:40
 ### Pengelompokan Menu Sidebar Audit & Pemeliharaan (Treeview)
 - **Restrukturisasi Menu Kustom Sidebar**:

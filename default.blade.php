@@ -1353,35 +1353,44 @@
                             </li>
                         @endcan
                         @can('view', \App\Models\Asset::class)
-                            <li>
-                                <a href="#" id="btn-sidebar-relocate-checkout">
-                                    <i class="fa fa-map-marker text-green fa-fw"></i>
-                                    <span>Update Lokasi Cepat</span>
+                            <li class="treeview{{ (request()->is('hardware/track-cepat*') ? ' active' : '') }}">
+                                <a href="#">
+                                    <i class="fa fa-bolt text-yellow fa-fw"></i>
+                                    <span>Aksi Cepat IT</span>
+                                    <x-icon type="angle-left" class="pull-right fa-fw"/>
                                 </a>
-                            </li>
-                            <li>
-                                <a href="#" id="btn-sidebar-quick-loan">
-                                    <i class="fas fa-handshake text-aqua fa-fw"></i>
-                                    <span>Pinjam & Kembali</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="#" id="btn-sidebar-checkin-repair">
-                                    <i class="fa fa-wrench text-yellow fa-fw"></i>
-                                    <span>Perbaikan Cepat</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="#" id="btn-sidebar-checkin-broken">
-                                    <i class="fa fa-ban text-red fa-fw"></i>
-                                    <span>Tarik Aset Rusak</span>
-                                </a>
-                            </li>
-                            <li {{ (request()->is('hardware/track-cepat*') ? 'class="active"' : '') }}>
-                                <a href="{{ route('custom.track_cepat') }}">
-                                    <i class="fa fa-crosshairs text-aqua fa-fw"></i>
-                                    <span>Track Cepat</span>
-                                </a>
+                                <ul class="treeview-menu">
+                                    <li>
+                                        <a href="#" id="btn-sidebar-relocate-checkout">
+                                            <i class="fa fa-map-marker text-green fa-fw"></i>
+                                            <span>Update Lokasi Cepat</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" id="btn-sidebar-quick-loan">
+                                            <i class="fas fa-handshake text-aqua fa-fw"></i>
+                                            <span>Pinjam & Kembali</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" id="btn-sidebar-checkin-repair">
+                                            <i class="fa fa-wrench text-yellow fa-fw"></i>
+                                            <span>Perbaikan Cepat</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" id="btn-sidebar-checkin-broken">
+                                            <i class="fa fa-ban text-red fa-fw"></i>
+                                            <span>Tarik Aset Rusak</span>
+                                        </a>
+                                    </li>
+                                    <li {{ (request()->is('hardware/track-cepat*') ? 'class="active"' : '') }}>
+                                        <a href="{{ route('custom.track_cepat') }}">
+                                            <i class="fa fa-crosshairs text-aqua fa-fw"></i>
+                                            <span>Track Cepat</span>
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
                         @endcan
                         @can('index', \App\Models\Asset::class)
