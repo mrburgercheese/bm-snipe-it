@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.46] - 2026-11-27 16:48
+### Perbaikan Active State & Persistent Display Treeview Sidebar
+- **Perbaikan Deteksi URL Pattern Wildcard (`*`)**:
+  - Mengubah pencocokan route menjadi format wildcard `*track-cepat*`, `*analisa*`, dan `*cleaning*` untuk menangani base URL portal cPanel (`/public/...`) sehingga logika `request()->is(...)` selalu bernilai `true`.
+  - Menambahkan class `menu-open` pada parent `li.treeview` dan inline style `style="display: block;"` pada `ul.treeview-menu` saat aktif. Hal ini menjamin accordion menu tidak kolaps/ke-hide saat halaman dimuat ulang dan panah navigasi tetap terbuka ke bawah.
+  - Memastikan highlighting class `active` menyala pada sub-menu *Track Cepat*, *Analisa Hardware*, dan *Cleaning Panel & Rack*.
+
 ## [1.9.45] - 2026-11-27 16:43
 ### Pengelompokan Menu Sidebar Aksi Cepat IT (Treeview)
 - **Restrukturisasi Tombol & Menu Operasional Cepat**:

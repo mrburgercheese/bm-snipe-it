@@ -1353,13 +1353,13 @@
                             </li>
                         @endcan
                         @can('view', \App\Models\Asset::class)
-                            <li class="treeview{{ (request()->is('hardware/track-cepat*') ? ' active' : '') }}">
+                            <li class="treeview{{ (request()->is(['*track-cepat*']) ? ' active menu-open' : '') }}">
                                 <a href="#">
                                     <i class="fa fa-bolt text-yellow fa-fw"></i>
                                     <span>Aksi Cepat IT</span>
                                     <x-icon type="angle-left" class="pull-right fa-fw"/>
                                 </a>
-                                <ul class="treeview-menu">
+                                <ul class="treeview-menu"{!! (request()->is(['*track-cepat*']) ? ' style="display: block;"' : '') !!}>
                                     <li>
                                         <a href="#" id="btn-sidebar-relocate-checkout">
                                             <i class="fa fa-map-marker text-green fa-fw"></i>
@@ -1384,7 +1384,7 @@
                                             <span>Tarik Aset Rusak</span>
                                         </a>
                                     </li>
-                                    <li {{ (request()->is('hardware/track-cepat*') ? 'class="active"' : '') }}>
+                                    <li{!! (request()->is(['*track-cepat*']) ? ' class="active"' : '') !!}>
                                         <a href="{{ route('custom.track_cepat') }}">
                                             <i class="fa fa-crosshairs text-aqua fa-fw"></i>
                                             <span>Track Cepat</span>
@@ -1394,20 +1394,20 @@
                             </li>
                         @endcan
                         @can('index', \App\Models\Asset::class)
-                            <li class="treeview{{ (request()->is(['analisa*', 'custom/analisa-hardware*', 'cleaning*', 'custom/cleaning*']) ? ' active' : '') }}">
+                            <li class="treeview{{ (request()->is(['*analisa*', '*cleaning*']) ? ' active menu-open' : '') }}">
                                 <a href="#">
                                     <i class="fa fa-tasks text-aqua fa-fw"></i>
                                     <span>Audit & Pemeliharaan</span>
                                     <x-icon type="angle-left" class="pull-right fa-fw"/>
                                 </a>
-                                <ul class="treeview-menu">
-                                    <li{!! (request()->is('analisa*') || request()->is('custom/analisa-hardware*') ? ' class="active"' : '') !!}>
+                                <ul class="treeview-menu"{!! (request()->is(['*analisa*', '*cleaning*']) ? ' style="display: block;"' : '') !!}>
+                                    <li{!! (request()->is(['*analisa*']) ? ' class="active"' : '') !!}>
                                         <a href="{{ route('hardware.analisa.index') }}">
                                             <i class="fa fa-calculator text-blue fa-fw"></i>
                                             <span>Analisa Hardware</span>
                                         </a>
                                     </li>
-                                    <li{!! (request()->is('cleaning*') || request()->is('custom/cleaning*') ? ' class="active"' : '') !!}>
+                                    <li{!! (request()->is(['*cleaning*']) ? ' class="active"' : '') !!}>
                                         <a href="{{ route('custom.cleaning.index') }}">
                                             <i class="fa fa-server text-teal fa-fw"></i>
                                             <span>Cleaning Panel & Rack</span>
