@@ -215,10 +215,10 @@
     <button onclick="window.print()" class="btn-action btn-action-print" title="Cetak ke Printer atau Simpan PDF">
         <i class="fa fa-print"></i> Cetak / Simpan PDF
     </button>
-    <a href="{{ route('assets.mutation_log', array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn-action btn-action-excel" title="Download Excel">
+    <a href="{{ route('custom.assets_mutation', array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn-action btn-action-excel" title="Download Excel">
         <i class="fa fa-file-excel-o"></i> Unduh Excel
     </a>
-    <a href="{{ route('assets.mutation_log', request()->all()) }}" class="btn-action btn-action-back" title="Kembali ke Halaman Log Mutasi Aset">
+    <a href="{{ route('custom.assets_mutation', request()->all()) }}" class="btn-action btn-action-back" title="Kembali ke Halaman Log Mutasi Aset">
         <i class="fa fa-arrow-left"></i> Kembali
     </a>
 </div>

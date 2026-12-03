@@ -11,7 +11,7 @@ Log Mutasi Aset
     <button type="button" class="btn btn-warning btn-xs" data-toggle="modal" data-target="#modal-generate-asset-report" style="margin-right: 4px; padding: 4px 10px; font-weight: 600;">
         <i class="fa fa-print fa-fw"></i> Generate Report
     </button>
-    <a href="{{ route('assets.mutation_log', array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn btn-success btn-xs" style="margin-right: 4px; padding: 4px 10px;">
+    <a href="{{ route('custom.assets_mutation', array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn btn-success btn-xs" style="margin-right: 4px; padding: 4px 10px;">
         <i class="fa fa-file-excel-o fa-fw"></i> Export Excel
     </a>
     <a href="{{ route('hardware.index') }}" class="btn btn-default btn-xs" style="margin-right: 4px; padding: 4px 8px;">
@@ -210,7 +210,7 @@ Log Mutasi Aset
 <div class="mutation-card">
     {{-- Filter Bar --}}
     <div class="filter-box-container">
-        <form method="GET" action="{{ route('assets.mutation_log') }}" class="form-inline" id="assetMutationFilterForm">
+        <form method="GET" action="{{ route('custom.assets_mutation') }}" class="form-inline" id="assetMutationFilterForm">
             <div class="row">
                 <div class="col-md-12" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
 
@@ -278,7 +278,7 @@ Log Mutasi Aset
                             <i class="fa fa-print fa-fw"></i> Generate Report
                         </button>
                         @if($actionType !== 'all' || $categoryId !== 'all' || $companyId !== 'all' || !empty($search) || !empty($dateFrom) || !empty($dateTo))
-                            <a href="{{ route('assets.mutation_log') }}" class="btn btn-default btn-sm" style="height: 30px; padding: 4px 10px;" title="Reset Semua Filter">
+                            <a href="{{ route('custom.assets_mutation') }}" class="btn btn-default btn-sm" style="height: 30px; padding: 4px 10px;" title="Reset Semua Filter">
                                 <i class="fa fa-refresh fa-fw"></i> Reset
                             </a>
                         @endif
@@ -508,7 +508,7 @@ Log Mutasi Aset
                             <p style="color: #94a3b8; font-size: 12px; margin-bottom: 15px;">
                                 Tidak ada log mutasi aset yang cocok dengan kriteria pencarian atau rentang tanggal yang dipilih.
                             </p>
-                            <a href="{{ route('assets.mutation_log') }}" class="btn btn-default btn-sm">
+                            <a href="{{ route('custom.assets_mutation') }}" class="btn btn-default btn-sm">
                                 <i class="fa fa-refresh"></i> Reset Filter
                             </a>
                         </td>
@@ -553,7 +553,7 @@ Log Mutasi Aset
             </div>
 
             {{-- Modal Form --}}
-            <form id="generateAssetReportForm" method="GET" action="{{ route('assets.mutation_report') }}" target="_blank">
+            <form id="generateAssetReportForm" method="GET" action="{{ route('custom.assets_mutation_report') }}" target="_blank">
                 <div class="modal-body" style="padding: 20px 22px; background-color: #f8fafc;">
 
                     <div style="font-size: 12.5px; color: #475569; margin-bottom: 15px;">
@@ -753,7 +753,7 @@ function setAssetMutationDatePreset(preset) {
 function submitAssetModalReport(type) {
     var form = document.getElementById('generateAssetReportForm');
     if (type === 'excel') {
-        form.action = "{{ route('assets.mutation_log') }}";
+        form.action = "{{ route('custom.assets_mutation') }}";
         var expInput = document.getElementById('modal_export_input');
         if (!expInput) {
             expInput = document.createElement('input');
@@ -771,7 +771,7 @@ function submitAssetModalReport(type) {
         if (expInput) {
             expInput.remove();
         }
-        form.action = "{{ route('assets.mutation_report') }}";
+        form.action = "{{ route('custom.assets_mutation_report') }}";
         form.target = '_blank';
         form.submit();
         $('#modal-generate-asset-report').modal('hide');

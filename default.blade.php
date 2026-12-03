@@ -1415,13 +1415,19 @@
                                     </li>
                                 </ul>
                             </li>
-                            <li class="treeview{{ ((request()->is('statuslabels/*') || request()->is(['hardware*', 'maintenances*'])) ? ' active' : '') }}">
+                            <li class="treeview{{ ((request()->is('statuslabels/*') || request()->is(['hardware*', 'maintenances*', '*assets-mutation*'])) ? ' active menu-open' : '') }}">
                                 <a href="#">
                                     <x-icon type="assets" class="fa-fw" />
                                     <span>{{ trans('general.assets') }}</span>
                                     <x-icon type="angle-left" class="pull-right fa-fw"/>
                                 </a>
                                 <ul class="treeview-menu">
+                                    <li{!! (request()->is('*assets-mutation*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('custom.assets_mutation') }}">
+                                            <i class="fa fa-history text-yellow fa-fw"></i>
+                                            <span>Log Mutasi</span>
+                                        </a>
+                                    </li>
                                     <li {!! (!request()->query('status') && (request()->is('hardware')) ? ' class="active"' : '') !!}>
                                         <a href="{{ url('hardware') }}">
                                             <x-icon type="circle" class="text-grey fa-fw"/>
@@ -1560,12 +1566,6 @@
                                             </a>
                                         </li>
                                     @endcan
-                                    <li{!! (request()->is('hardware/mutation-log*') ? ' class="active"' : '') !!}>
-                                        <a href="{{ route('assets.mutation_log') }}">
-                                            <i class="fa fa-history text-yellow fa-fw"></i>
-                                            <span>Log Mutasi</span>
-                                        </a>
-                                    </li>
                                 </ul>
                             </li>
                         @endcan
