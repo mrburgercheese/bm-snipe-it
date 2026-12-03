@@ -95,21 +95,37 @@ Log Mutasi Aset
 }
 .table-mutation {
     margin-bottom: 0;
+    background-color: #ffffff !important;
+    color: #1e293b !important;
 }
 .table-mutation thead th {
-    background-color: #f1f5f9;
-    color: #334155;
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
     font-size: 11.5px;
     text-transform: uppercase;
     letter-spacing: 0.4px;
     border-bottom: 2px solid #cbd5e1 !important;
     padding: 10px 12px !important;
 }
+.table-mutation tbody tr {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+}
+.table-mutation tbody tr:nth-of-type(even) {
+    background-color: #f8fafc !important;
+}
+.table-mutation tbody tr:hover {
+    background-color: #f1f5f9 !important;
+}
 .table-mutation tbody td {
     vertical-align: middle !important;
     padding: 10px 12px !important;
     font-size: 12.5px;
-    border-color: #f1f5f9 !important;
+    border-color: #e2e8f0 !important;
+    color: #1e293b !important;
+}
+.table-mutation .text-muted {
+    color: #64748b !important;
 }
 .badge-action {
     display: inline-block;
@@ -778,17 +794,19 @@ function submitAssetModalReport(type) {
     }
 }
 
-$(document).ready(function() {
-    $('#modal-generate-asset-report').on('show.bs.modal', function () {
-        var pageFrom = document.getElementById('date_from') ? document.getElementById('date_from').value : '';
-        var pageTo = document.getElementById('date_to') ? document.getElementById('date_to').value : '';
-        if (pageFrom) {
-            document.getElementById('modal_date_from').value = pageFrom;
-        }
-        if (pageTo) {
-            document.getElementById('modal_date_to').value = pageTo;
-        }
-    });
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof window.jQuery !== 'undefined') {
+        window.jQuery('#modal-generate-asset-report').on('show.bs.modal', function () {
+            var pageFrom = document.getElementById('date_from') ? document.getElementById('date_from').value : '';
+            var pageTo = document.getElementById('date_to') ? document.getElementById('date_to').value : '';
+            if (pageFrom) {
+                document.getElementById('modal_date_from').value = pageFrom;
+            }
+            if (pageTo) {
+                document.getElementById('modal_date_to').value = pageTo;
+            }
+        });
+    }
 });
 </script>
 
