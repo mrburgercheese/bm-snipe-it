@@ -165,6 +165,115 @@ Log Mutasi Aset
 .pagination-container .pagination {
     margin: 0;
 }
+
+/* Dark Mode Support (Snipe-IT html[data-theme="dark"]) */
+html[data-theme="dark"] .kpi-info-box {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+}
+html[data-theme="dark"] .kpi-info-box .info-box-text {
+    color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .kpi-info-box .progress-description {
+    color: #94a3b8 !important;
+}
+html[data-theme="dark"] .mutation-card {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+}
+html[data-theme="dark"] .filter-box-container {
+    background-color: #0f172a !important;
+    border-bottom-color: #334155 !important;
+}
+html[data-theme="dark"] .filter-box-container label,
+html[data-theme="dark"] .filter-box-container span {
+    color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .filter-box-container .form-control {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
+    border-color: #475569 !important;
+}
+html[data-theme="dark"] .filter-box-container .btn-default {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #475569 !important;
+}
+html[data-theme="dark"] .filter-box-container .btn-default:hover {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
+html[data-theme="dark"] .table-mutation {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .table-mutation thead th {
+    background-color: #0f172a !important;
+    color: #e2e8f0 !important;
+    border-bottom-color: #334155 !important;
+}
+html[data-theme="dark"] .table-mutation tbody tr {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .table-mutation tbody tr:nth-of-type(even) {
+    background-color: #243044 !important;
+}
+html[data-theme="dark"] .table-mutation tbody tr:hover {
+    background-color: #334155 !important;
+}
+html[data-theme="dark"] .table-mutation tbody td {
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+}
+html[data-theme="dark"] .table-mutation tbody td a {
+    color: #38bdf8 !important;
+}
+html[data-theme="dark"] .table-mutation tbody td div,
+html[data-theme="dark"] .table-mutation tbody td span:not(.badge-action):not(.badge-category):not(.tag-pill):not(.label) {
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .table-mutation .text-muted {
+    color: #94a3b8 !important;
+}
+html[data-theme="dark"] .table-mutation .tag-pill {
+    background-color: #334155 !important;
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] .table-mutation .badge-category {
+    background-color: #0c4a6e !important;
+    color: #bae6fd !important;
+    border-color: #0369a1 !important;
+}
+html[data-theme="dark"] .pagination-container {
+    background: #1e293b !important;
+    border-top-color: #334155 !important;
+}
+html[data-theme="dark"] .pagination-container div {
+    color: #cbd5e1 !important;
+}
+html[data-theme="dark"] #modal-generate-asset-report .modal-body {
+    background-color: #0f172a !important;
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] #modal-generate-asset-report .modal-body label,
+html[data-theme="dark"] #modal-generate-asset-report .modal-body div {
+    color: #cbd5e1 !important;
+}
+html[data-theme="dark"] #modal-generate-asset-report .modal-body .form-control {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
+    border-color: #475569 !important;
+}
+html[data-theme="dark"] #modal-generate-asset-report .modal-body .btn-default {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #475569 !important;
+}
+html[data-theme="dark"] #modal-generate-asset-report .modal-footer {
+    background-color: #1e293b !important;
+    border-top-color: #334155 !important;
+}
 </style>
 
 <div class="row">
