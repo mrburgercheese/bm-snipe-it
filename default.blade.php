@@ -1812,7 +1812,7 @@
                         @endcan
 
                         @can('reports.view')
-                            <li class="treeview{{ (request()->is('reports*') ? ' active' : '') }}">
+                            <li class="treeview{{ (request()->is('reports*') || request()->is('*bm-asset-report*') ? ' active menu-open' : '') }}">
                                 <a href="#" class="dropdown-toggle">
                                     <x-icon type="reports" class="fa-fw" />
                                     <span>{{ trans('general.reports') }}</span>
@@ -1833,6 +1833,12 @@
                                     <li {{!! (request()->is('reports/by-category*') ? ' class="active"' : '') !!}}>
                                         <a href="{{ route('reports.by_category') }}">
                                             Report by Category
+                                        </a>
+                                    </li>
+                                    <li{!! (request()->is('*bm-asset-report*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('custom.bm_asset_report') }}">
+                                            <i class="fa fa-pie-chart text-aqua fa-fw"></i>
+                                            <span>BM Aset Report</span>
                                         </a>
                                     </li>
                                     <li {{!! (request()->is('reports/audit') ? ' class="active"' : '') !!}}>

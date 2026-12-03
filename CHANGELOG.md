@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.48] - 2026-12-03 15:58
+### Penambahan Modul `BM Aset Report` (Rekap Company x Kategori & Laporan 16:9)
+- **Controller (`BmAssetReportController.php`)**:
+  - Menambahkan `index()` dan `printPresentation()` untuk menyajikan Matrix Pivot `Company x Kategori` aset aktif secara real-time, 4 Stat Summary Cards (*Create*, *Delete*, *Dalam Perbaikan*, *Dipinjam*), serta 2 sub-tabel audit (*Aset Baru Dibuat* & *Aset Dihapus*) dengan `withTrashed()` dan filter `date_from`–`date_to`.
+- **View & Ekspor (`bm_asset_report.blade.php`, `bm_asset_report_ppt.blade.php`, `bm_asset_report_excel.blade.php`)**:
+  - Halaman interaktif dengan Quick Range View, Export Excel (`.xls`), dan dukungan penuh Light/Dark Mode (`html[data-theme="dark"]`).
+  - Layout cetak presentasi **PowerPoint 16:9** multi-slide siap PDF (`window.print()`) dengan paginasi otomatis Pivot & Detail 2-kolom.
+- **Routing & Sidebar (`web.php`, `default.blade.php`)**:
+  - Mendaftarkan `custom/bm-asset-report` (`custom.bm_asset_report`) dan `custom/bm-asset-report/print` (`custom.bm_asset_report.print`), serta submenu **BM Aset Report** di bawah **Reports**.
+
 ## [1.9.47] - 2026-12-03 14:55
 ### Penambahan Modul Log & Laporan Mutasi Aset (`hardware/mutation-log`)
 - **Controller (`HardwareAnalisaController.php`)**:

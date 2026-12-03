@@ -1769,6 +1769,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('analisa/hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('hardware.analisa.index');
     Route::get('custom/analisa-hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('custom.hardware_analisa');
     Route::get('custom/reports-by-category', [\App\Http\Controllers\CategoryReportController::class, 'index'])->name('custom.reports_by_category');
+    Route::get('custom/bm-asset-report', [\App\Http\Controllers\BmAssetReportController::class, 'index'])->name('custom.bm_asset_report');
+    Route::get('custom/bm-asset-report/print', [\App\Http\Controllers\BmAssetReportController::class, 'printPresentation'])->name('custom.bm_asset_report.print');
     Route::get('custom/windows-license-summary', [\App\Http\Controllers\WindowsLicenseReportController::class, 'index'])->name('custom.windows_license_summary');
     Route::get('custom/windows-license-summary/export', [\App\Http\Controllers\WindowsLicenseReportController::class, 'export'])->name('custom.windows_license_summary.export');
 
