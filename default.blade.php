@@ -1820,6 +1820,12 @@
                                 </a>
 
                                 <ul class="treeview-menu">
+                                    <li{!! (request()->is('*bm-asset-report*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('custom.bm_asset_report') }}">
+                                            <i class="fa fa-pie-chart text-aqua fa-fw"></i>
+                                            <span>BM Aset Report</span>
+                                        </a>
+                                    </li>
                                     <li {{!! (request()->is('reports/activity') ? ' class="active"' : '') !!}}>
                                         <a href="{{ route('reports.activity') }}">
                                             {{ trans('general.activity_report') }}
@@ -1833,12 +1839,6 @@
                                     <li {{!! (request()->is('reports/by-category*') ? ' class="active"' : '') !!}}>
                                         <a href="{{ route('reports.by_category') }}">
                                             Report by Category
-                                        </a>
-                                    </li>
-                                    <li{!! (request()->is('*bm-asset-report*') ? ' class="active"' : '') !!}>
-                                        <a href="{{ route('custom.bm_asset_report') }}">
-                                            <i class="fa fa-pie-chart text-aqua fa-fw"></i>
-                                            <span>BM Aset Report</span>
                                         </a>
                                     </li>
                                     <li {{!! (request()->is('reports/audit') ? ' class="active"' : '') !!}}>
