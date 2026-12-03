@@ -1560,6 +1560,12 @@
                                             </a>
                                         </li>
                                     @endcan
+                                    <li{!! (request()->is('hardware/mutation-log*') ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('assets.mutation_log') }}">
+                                            <i class="fa fa-history text-yellow fa-fw"></i>
+                                            <span>Log Mutasi</span>
+                                        </a>
+                                    </li>
                                 </ul>
                             </li>
                         @endcan

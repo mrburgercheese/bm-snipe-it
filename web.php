@@ -480,6 +480,15 @@ Route::group(['middleware' => ['auth']], function () {
 
 Route::group(['prefix' => 'reports', 'middleware' => ['auth']], function () {
 
+    Route::get('by-category', [\App\Http\Controllers\CategoryReportController::class, 'index'])
+        ->name('reports.by_category')
+        ->breadcrumbs(fn (Trail $trail) =>
+        $trail->parent('home')
+            ->push('Report by Category', route('reports.by_category')));
+
+    Route::get('by-category/export', [\App\Http\Controllers\CategoryReportController::class, 'exportExcel'])
+        ->name('reports.by_category.export');
+
     Route::get('audit', [ReportsController::class, 'audit'])
         ->name('reports.audit')
         ->breadcrumbs(fn (Trail $trail) =>
@@ -826,7 +835,8 @@ Route::middleware(['auth'])->group(function () {
             }
         }
 
-        $msg = "Berhasil checkout {$successCount} lisensi kamera ke {$user->present()->fullName}.";
+        $userName = $user->display_name ?: trim($user->first_name . ' ' . $user->last_name);
+        $msg = "Berhasil checkout {$successCount} lisensi kamera ke {$userName}.";
         if ($failedCount > 0) {
             $msg .= " Gagal checkout {$failedCount} lisensi karena seat penuh.";
         }
@@ -1630,7 +1640,7 @@ Route::get('/track-cepat/search', function (Illuminate\Http\Request $request) {
         'gambar_2' => $fahGambar2,
         'nama_user_pic' => $fahUserPic,
         'cabang_bagian' => $fahCabang,
-        'fah_url' => url('analisa/cpu-intel-noncore')
+        'fah_url' => ''
     ];
 
     $logs = [];
@@ -1744,16 +1754,30 @@ Route::get('/track-cepat/search', function (Illuminate\Http\Request $request) {
 })->name('custom.track_cepat.search');
 
 
-// Custom Analisa Hardware Routes
+// Custom Component Stock & Mutation Routes
 Route::middleware(['auth'])->group(function () {
-    Route::get('analisa/cpu-intel-noncore', [\App\Http\Controllers\HardwareAnalisaController::class, 'intelNonCore'])->name('hardware.analisa.cpu_intel_noncore');
-    Route::post('analisa/toggle-upgrade-status', [\App\Http\Controllers\HardwareAnalisaController::class, 'toggleUpgradeStatus'])->name('hardware.analisa.toggle_upgrade');
-    Route::get('analisa/progress-report', [\App\Http\Controllers\HardwareAnalisaController::class, 'progressReport'])->name('hardware.analisa.progress_report');
-    Route::post('analisa/create-snapshot', [\App\Http\Controllers\HardwareAnalisaController::class, 'createSnapshot'])->name('hardware.analisa.create_snapshot');
-    Route::post('analisa/delete-snapshot', [\App\Http\Controllers\HardwareAnalisaController::class, 'deleteSnapshot'])->name('hardware.analisa.delete_snapshot');
-    Route::get('analisa/print-report', [\App\Http\Controllers\HardwareAnalisaController::class, 'printReport'])->name('hardware.analisa.print_report');
-    Route::get('analisa/components-list', [\App\Http\Controllers\HardwareAnalisaController::class, 'getComponentsList'])->name('hardware.analisa.components_list');
-    Route::post('analisa/complete-upgrade', [\App\Http\Controllers\HardwareAnalisaController::class, 'completeUpgrade'])->name('hardware.analisa.complete_upgrade');
+    Route::get('components/stock-summary', [\App\Http\Controllers\HardwareAnalisaController::class, 'componentStockSummary'])->name('components.stock_summary');
+    Route::get('custom/components-stock', [\App\Http\Controllers\HardwareAnalisaController::class, 'componentStockSummary'])->name('custom.components_stock');
+    Route::get('components/mutation-log', [\App\Http\Controllers\HardwareAnalisaController::class, 'componentMutationLog'])->name('components.mutation_log');
+    Route::get('custom/components-mutation', [\App\Http\Controllers\HardwareAnalisaController::class, 'componentMutationLog'])->name('custom.components_mutation');
+    Route::get('components/mutation-report', [\App\Http\Controllers\HardwareAnalisaController::class, 'componentMutationReport'])->name('components.mutation_report');
+    Route::get('custom/components-mutation-report', [\App\Http\Controllers\HardwareAnalisaController::class, 'componentMutationReport'])->name('custom.components_mutation_report');
+    Route::get('hardware/mutation-log', [\App\Http\Controllers\HardwareAnalisaController::class, 'assetMutationLog'])->name('assets.mutation_log');
+    Route::get('custom/assets-mutation', [\App\Http\Controllers\HardwareAnalisaController::class, 'assetMutationLog'])->name('custom.assets_mutation');
+    Route::get('hardware/mutation-report', [\App\Http\Controllers\HardwareAnalisaController::class, 'assetMutationReport'])->name('assets.mutation_report');
+    Route::get('custom/assets-mutation-report', [\App\Http\Controllers\HardwareAnalisaController::class, 'assetMutationReport'])->name('custom.assets_mutation_report');
+    Route::get('analisa/hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('hardware.analisa.index');
+    Route::get('custom/analisa-hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('custom.hardware_analisa');
+    Route::get('custom/reports-by-category', [\App\Http\Controllers\CategoryReportController::class, 'index'])->name('custom.reports_by_category');
+    Route::get('custom/windows-license-summary', [\App\Http\Controllers\WindowsLicenseReportController::class, 'index'])->name('custom.windows_license_summary');
+    Route::get('custom/windows-license-summary/export', [\App\Http\Controllers\WindowsLicenseReportController::class, 'export'])->name('custom.windows_license_summary.export');
+
+    // Modul Custom: Maintenance Cleaning Box Panel & Rack Jaringan
+    Route::get('cleaning', [\App\Http\Controllers\RackCleaningController::class, 'index'])->name('custom.cleaning.index');
+    Route::post('cleaning/generate', [\App\Http\Controllers\RackCleaningController::class, 'generate'])->name('custom.cleaning.generate');
+    Route::post('cleaning/realisasi/{id}', [\App\Http\Controllers\RackCleaningController::class, 'storeRealisasi'])->name('custom.cleaning.realisasi');
+    Route::post('cleaning/reset/{id}', [\App\Http\Controllers\RackCleaningController::class, 'resetRealisasi'])->name('custom.cleaning.reset');
+    Route::get('cleaning/print', [\App\Http\Controllers\RackCleaningController::class, 'printReport'])->name('custom.cleaning.print');
 
     // FAB Quick Lookup & Check-in Repair / Relocation
     Route::get('/custom/lookup-asset', function(Illuminate\Http\Request $request) {

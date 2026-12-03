@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.9.47] - 2026-12-03 14:55
+### Penambahan Modul Log & Laporan Mutasi Aset (`hardware/mutation-log`)
+- **Controller (`HardwareAnalisaController.php`)**:
+  - Menambahkan method `assetMutationLog(Request $request)`, `assetMutationReport(Request $request)`, dan helper `buildAssetMutationQuery(Request $request)` untuk melacak mutasi aset (`checkout`/OUT, `checkin from`/IN, `create`, `delete`, `restore`, `update`) dari `action_logs` (`item_type = Asset::class`).
+  - Mendukung relasi multi-polymorphic `target` (`User`, `Location`, `Asset`) dan `withTrashed()` pada seluruh relasi (`item`, `target`, `adminuser`), serta sanitasi format tanggal `YYYY-MM-DD` dan otorisasi `view` aset.
+- **View & Export (`assets_mutation_log.blade.php`, `assets_mutation_excel.blade.php`, `assets_mutation_report.blade.php`)**:
+  - Menambahkan halaman **Log Mutasi Aset** dengan 4 Bento KPI Cards dinamis mengikuti periode filter, filter Aksi/Kategori/PT/Pencarian/Per Page, **Range View Date** (`date_from`–`date_to`), serta **Quick Range View** presets.
+  - Menambahkan modal **Generate Report** dengan 7 preset tanggal cepat, fitur **Export Excel (`.xls`)**, dan **Laporan Cetak Formal A4 Landscape / PDF**.
+- **Routing & Sidebar (`web.php`, `default.blade.php`)**:
+  - Mendaftarkan route `hardware/mutation-log` (`assets.mutation_log`), `hardware/mutation-report` (`assets.mutation_report`), dan alias `custom/assets-mutation*`.
+  - Menambahkan submenu **Log Mutasi** di bawah dropdown **Assets** pada sidebar utama.
+
 ## [1.9.46] - 2026-11-27 16:48
 ### Perbaikan Active State & Persistent Display Treeview Sidebar
 - **Perbaikan Deteksi URL Pattern Wildcard (`*`)**:

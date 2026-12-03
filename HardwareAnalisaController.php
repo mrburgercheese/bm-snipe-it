@@ -8,39 +8,48 @@ use App\Models\Asset;
 
 class HardwareAnalisaController extends Controller
 {
-    private function getSnapshotFilePath()
-    {
-        return storage_path('app/upgrade_snapshots.json');
-    }
-
-    private function getSnapshots()
-    {
-        $file = $this->getSnapshotFilePath();
-        if (file_exists($file)) {
-            $content = file_get_contents($file);
-            return json_decode($content, true) ?: [];
-        }
-        return [];
-    }
-
-    private function saveSnapshots($snapshots)
-    {
-        $file = $this->getSnapshotFilePath();
-        file_put_contents($file, json_encode($snapshots, JSON_PRETTY_PRINT));
-    }
-
     /**
-     * Tampilkan Halaman Analisa Hardware - CPU Intel Non-Core (Tanpa Laptop & Tanpa Xeon)
+     * Tampilkan Halaman Analisa Hardware Dinamis (Pemetaan Processor & Peremajaan Pentium/Legacy)
      */
-    public function intelNonCore(Request $request)
+    public function hardwareAnalysis(Request $request)
     {
         $prefix = DB::getTablePrefix();
 
-        $companyId = $request->input('company_id');
-        $statusId = $request->input('status_id');
-        $search = $request->input('search');
+        $cpuType = $request->input('cpu_type', 'pentium');
+        $specificCpu = $request->input('specific_cpu', 'all');
+        $companyId = $request->input('company_id', 'all');
+        $locationId = $request->input('location_id', 'all');
+        $statusId = $request->input('status_id', 'all');
+        $search = trim($request->input('search', ''));
+        $perPage = in_array((int)$request->input('per_page'), [25, 50, 100, 250]) ? (int)$request->input('per_page') : 25;
 
-        $query = DB::table('assets')
+        // Base Query untuk seluruh aset aktif yang memiliki data processor
+        $baseAssets = DB::table('assets')
+            ->whereNull('assets.deleted_at')
+            ->whereNotNull('assets._snipeit_jenis_processor_12')
+            ->where('assets._snipeit_jenis_processor_12', '!=', '');
+
+        // Hitung KPI Metrik Real-time (100% Dinamis dari Database)
+        $countPentium = (clone $baseAssets)->where('assets._snipeit_jenis_processor_12', 'LIKE', '%Pentium%')->count();
+        $countCeleronAtom = (clone $baseAssets)->where(function($q) {
+            $q->where('assets._snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
+              ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%Atom%');
+        })->count();
+        $countNonCore = (clone $baseAssets)->where(function($q) {
+            $q->where('assets._snipeit_jenis_processor_12', 'LIKE', '%Pentium%')
+              ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
+              ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%Atom%');
+        })->count();
+        $countCore = (clone $baseAssets)->where(function($q) {
+            $q->where('assets._snipeit_jenis_processor_12', 'LIKE', '%Core%')
+              ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%i3%')
+              ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%i5%')
+              ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%i7%');
+        })->count();
+        $countAllWithCpu = (clone $baseAssets)->count();
+
+        // Query untuk data tabel
+        $query = (clone $baseAssets)
             ->leftJoin('models', 'assets.model_id', '=', 'models.id')
             ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
             ->leftJoin('companies', 'assets.company_id', '=', 'companies.id')
@@ -49,43 +58,53 @@ class HardwareAnalisaController extends Controller
             ->leftJoin('users', function($join) {
                 $join->on('assets.assigned_to', '=', 'users.id')
                      ->where('assets.assigned_type', '=', 'App\\Models\\User');
-            })
-            ->whereNull('assets.deleted_at')
-            // Filter CPU Intel Non-Core
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'LIKE', '%Intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Pentium%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Atom%');
-            })
-            // Eksklusi Core & Xeon
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i3%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i5%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i7%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i9%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Xeon%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%xeon%');
-            })
-            // Filter Eksklusi Laptop
-            ->where(function($q) {
-                $q->where('categories.name', 'NOT LIKE', '%LAPTOP%')
-                  ->where('categories.name', 'NOT LIKE', '%laptop%')
-                  ->orWhereNull('categories.name');
             });
 
-        if ($companyId) {
+        // Filter CPU Family Preset
+        if ($cpuType === 'pentium') {
+            $query->where('assets._snipeit_jenis_processor_12', 'LIKE', '%Pentium%');
+        } elseif ($cpuType === 'noncore') {
+            $query->where(function($q) {
+                $q->where('assets._snipeit_jenis_processor_12', 'LIKE', '%Pentium%')
+                  ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
+                  ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%Atom%');
+            });
+        } elseif ($cpuType === 'celeron_atom') {
+            $query->where(function($q) {
+                $q->where('assets._snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
+                  ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%Atom%');
+            });
+        } elseif ($cpuType === 'core') {
+            $query->where(function($q) {
+                $q->where('assets._snipeit_jenis_processor_12', 'LIKE', '%Core%')
+                  ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%i3%')
+                  ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%i5%')
+                  ->orWhere('assets._snipeit_jenis_processor_12', 'LIKE', '%i7%');
+            });
+        }
+
+        // Filter Specific Processor Variant
+        if ($specificCpu && $specificCpu !== 'all') {
+            $query->where('assets._snipeit_jenis_processor_12', $specificCpu);
+        }
+
+        // Filter Company
+        if ($companyId && $companyId !== 'all') {
             $query->where('assets.company_id', $companyId);
         }
 
-        if ($statusId) {
+        // Filter Location
+        if ($locationId && $locationId !== 'all') {
+            $query->where('assets.location_id', $locationId);
+        }
+
+        // Filter Status
+        if ($statusId && $statusId !== 'all') {
             $query->where('assets.status_id', $statusId);
         }
 
-        if ($search) {
+        // Filter Search
+        if (!empty($search)) {
             $query->where(function($q) use ($search, $prefix) {
                 $q->where('assets.asset_tag', 'LIKE', "%{$search}%")
                   ->orWhere('assets.name', 'LIKE', "%{$search}%")
@@ -96,506 +115,635 @@ class HardwareAnalisaController extends Controller
             });
         }
 
-        $assets = $query->select(
+        // Master Data untuk Dropdown Filter
+        $companies = DB::table('companies')->orderBy('name', 'ASC')->get(['id', 'name']);
+        $locations = DB::table('locations')->orderBy('name', 'ASC')->get(['id', 'name']);
+        $statuses = DB::table('status_labels')->orderBy('name', 'ASC')->get(['id', 'name']);
+
+        // Distinct list of all processor values for fine-grained dropdown
+        $allProcessorVariants = (clone $baseAssets)
+            ->select('assets._snipeit_jenis_processor_12 as cpu', DB::raw('count(*) as count'))
+            ->groupBy('assets._snipeit_jenis_processor_12')
+            ->orderBy('count', 'desc')
+            ->get();
+
+        $selectFields = [
             'assets.id',
             'assets.asset_tag',
             'assets.name as asset_name',
             'assets._snipeit_jenis_processor_12 as processor',
-            'assets._snipeit_jenis_ram_5 as ram',
+            'assets._snipeit_jenis_ram_5 as ram_type',
+            'assets._snipeit_kapasitas_ram_4 as ram_size',
+            'assets._snipeit_kapasitas_disk_9 as disk_size',
+            'assets._snipeit_jenis_disk_10 as disk_type',
             'models.name as model_name',
             'categories.name as category_name',
             'companies.name as company_name',
+            'locations.name as location_name',
             'status_labels.name as status_name',
             'status_labels.id as status_id',
             DB::raw("CONCAT(" . $prefix . "users.first_name, ' ', COALESCE(" . $prefix . "users.last_name, '')) as assigned_user")
-        )->orderBy('companies.name', 'ASC')->orderBy('assets.asset_tag', 'ASC')->get();
-
-        $baseQuery = DB::table('assets')
-            ->leftJoin('models', 'assets.model_id', '=', 'models.id')
-            ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
-            ->whereNull('assets.deleted_at')
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'LIKE', '%Intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Pentium%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Atom%');
-            })
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i3%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i5%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i7%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i9%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Xeon%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%xeon%');
-            })
-            ->where(function($q) {
-                $q->where('categories.name', 'NOT LIKE', '%LAPTOP%')
-                  ->where('categories.name', 'NOT LIKE', '%laptop%')
-                  ->orWhereNull('categories.name');
-            });
-
-        $totalCount = (clone $baseQuery)->count();
-        $totalDeployed = (clone $baseQuery)->where('assets.status_id', 4)->count();
-        $totalScheduled = (clone $baseQuery)->where('assets.status_id', 17)->count(); // ID 17 = Terjadwal Upgrade
-        $totalStock = (clone $baseQuery)->where('assets.status_id', 2)->count();
-        $totalPerbaikan = (clone $baseQuery)->whereIn('assets.status_id', [3, 7, 8])->count();
-
-        $companies = DB::table('companies')->orderBy('name', 'ASC')->get();
-        $statuses = DB::table('status_labels')->orderBy('name', 'ASC')->get();
-
-        return view('analisa.cpu_intel_noncore', compact(
-            'assets',
-            'totalCount',
-            'totalDeployed',
-            'totalScheduled',
-            'totalStock',
-            'totalPerbaikan',
-            'companies',
-            'statuses',
-            'companyId',
-            'statusId',
-            'search'
-        ));
-    }
-
-    /**
-     * AJAX Toggle Status Terjadwal Upgrade
-     */
-    public function toggleUpgradeStatus(Request $request)
-    {
-        $assetId = $request->input('asset_id');
-
-        if (!$assetId) {
-            return response()->json(['success' => false, 'message' => 'Asset ID wajib diisi!'], 400);
-        }
-
-        $asset = Asset::find($assetId);
-        if (!$asset) {
-            return response()->json(['success' => false, 'message' => 'Asset tidak ditemukan!'], 404);
-        }
-
-        if ($asset->status_id == 17) {
-            $asset->status_id = 4; // Asset Terpasang
-            $asset->save();
-            $newStatusName = 'Asset Terpasang';
-            $isScheduled = false;
-        } else {
-            $asset->status_id = 17; // Terjadwal Upgrade
-            $asset->save();
-            $newStatusName = 'Terjadwal Upgrade';
-            $isScheduled = true;
-        }
-
-        return response()->json([
-            'success' => true,
-            'asset_id' => $asset->id,
-            'new_status_id' => $asset->status_id,
-            'new_status_name' => $newStatusName,
-            'is_scheduled' => $isScheduled,
-            'message' => 'Status aset ' . $asset->asset_tag . ' berhasil diubah menjadi ' . $newStatusName
-        ]);
-    }
-
-    /**
-     * Ambil Daftar Komponen Aktif dengan Stok > 0 (Include Kode/Serial & Nama Kategori)
-     */
-    public function getComponentsList()
-    {
-        $components = DB::table('components')
-            ->leftJoin('categories', 'components.category_id', '=', 'categories.id')
-            ->whereNull('components.deleted_at')
-            ->select(
-                'components.id',
-                'components.name',
-                'components.serial',
-                'components.model_number',
-                'components.qty',
-                'categories.name as category_name'
-            )
-            ->orderBy('categories.name', 'ASC')
-            ->orderBy('components.name', 'ASC')
-            ->get();
-
-        $availableComponents = [];
-
-        foreach ($components as $comp) {
-            $checkedOut = DB::table('components_assets')
-                ->where('component_id', $comp->id)
-                ->sum('assigned_qty');
-            $comp->remaining_qty = max(0, $comp->qty - $checkedOut);
-
-            // Filter HANYA komponen yang stoknya > 0
-            if ($comp->remaining_qty > 0) {
-                $availableComponents[] = $comp;
-            }
-        }
-
-        return response()->json($availableComponents);
-    }
-
-    /**
-     * AJAX Action: Selesaikan Upgrade (Update Spec, Checkout Component, & Create Maintenance Log)
-     */
-    public function completeUpgrade(Request $request)
-    {
-        $assetId = $request->input('asset_id');
-        $newProcessor = $request->input('new_processor');
-        $newRam = $request->input('new_ram');
-        $cost = $request->input('cost') ?: 0;
-        $notes = $request->input('notes') ?: 'Selesai upgrade hardware CPU & spesifikasi baru';
-        $selectedComponents = $request->input('components', []);
-
-        if (!$assetId) {
-            return response()->json(['success' => false, 'message' => 'Asset ID wajib diisi!'], 400);
-        }
-
-        $asset = Asset::find($assetId);
-        if (!$asset) {
-            return response()->json(['success' => false, 'message' => 'Asset tidak ditemukan!'], 404);
-        }
-
-        $oldProcessor = $asset->_snipeit_jenis_processor_12 ?: '-';
-        $oldRam = $asset->_snipeit_jenis_ram_5 ?: '-';
-
-        // 1. Update Spesifikasi Aset (Trigger AssetObserver -> Log di action_logs otomatis)
-        if ($newProcessor) {
-            $asset->_snipeit_jenis_processor_12 = $newProcessor;
-        }
-        if ($newRam) {
-            $asset->_snipeit_jenis_ram_5 = $newRam;
-        }
-
-        $asset->status_id = 4; // Reset kembali ke Asset Terpasang (Deployable)
-        $asset->save();
-
-        // 2. Checkout Komponen dari Stok Snipe-IT + Transaksi Action Logs
-        $componentSummary = [];
-        $userId = auth()->user() ? auth()->user()->id : 2;
-        $now = date('Y-m-d H:i:s');
-
-        if (!empty($selectedComponents) && is_array($selectedComponents)) {
-            foreach ($selectedComponents as $c) {
-                $compId = (int)($c['id'] ?? 0);
-                $qty = (int)($c['qty'] ?? 1);
-                if ($compId > 0 && $qty > 0) {
-                    $comp = DB::table('components')->where('id', $compId)->first();
-                    if ($comp) {
-                        // Insert pivot checkout
-                        DB::table('components_assets')->insert([
-                            'component_id' => $compId,
-                            'asset_id' => $assetId,
-                            'assigned_qty' => $qty,
-                            'created_by' => $userId,
-                            'note' => 'Pemasangan komponen upgrade hardware untuk asset ' . $asset->asset_tag,
-                            'created_at' => $now,
-                            'updated_at' => $now
-                        ]);
-
-                        // Insert standard Snipe-IT action_logs for Component Checkout
-                        DB::table('action_logs')->insert([
-                            'created_by' => $userId,
-                            'action_type' => 'checkout to asset',
-                            'item_type' => 'App\\Models\\Component',
-                            'item_id' => $compId,
-                            'target_type' => 'App\\Models\\Asset',
-                            'target_id' => $assetId,
-                            'quantity' => $qty,
-                            'note' => 'Checkout komponen upgrade hardware untuk asset ' . $asset->asset_tag,
-                            'company_id' => $asset->company_id,
-                            'action_date' => $now,
-                            'action_source' => 'gui',
-                            'created_at' => $now,
-                            'updated_at' => $now
-                        ]);
-
-                        $codeStr = $comp->serial ? ' (' . $comp->serial . ')' : '';
-                        $componentSummary[] = $comp->name . $codeStr . ' - ' . $qty . ' Pcs';
-                    }
-                }
-            }
-        }
-
-        // 3. Catat Maintenance Log Otomatis (Double-Update Rule 18)
-        $assignedUser = $asset->assignedTo ? $asset->assignedTo->first_name . ' ' . $asset->assignedTo->last_name : 'No User';
-        $compText = !empty($componentSummary) ? "\nKomponen Dipasang: " . implode(', ', $componentSummary) : '';
-        $maintNote = "Selesai Upgrade Hardware.\nPerubahan CPU: {$oldProcessor} ➔ {$newProcessor}\nPerubahan RAM: {$oldRam} ➔ {$newRam}{$compText}\nCatatan: {$notes}";
-
-        DB::table('maintenances')->insert([
-            'asset_id' => $assetId,
-            'supplier_id' => 2, // INTERN - PT BESTARI MULIA
-            'asset_maintenance_type' => 'Hardware Upgrade',
-            'name' => 'Selesai Upgrade Hardware - ' . $asset->asset_tag . ' (' . trim($assignedUser) . ')',
-            'is_warranty' => 0,
-            'start_date' => date('Y-m-d'),
-            'completion_date' => date('Y-m-d'),
-            'cost' => $cost,
-            'notes' => $maintNote,
-            'created_by' => $userId,
-            'created_at' => $now,
-            'updated_at' => $now
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'asset_id' => $assetId,
-            'asset_tag' => $asset->asset_tag,
-            'new_processor' => $asset->_snipeit_jenis_processor_12,
-            'message' => 'Aset ' . $asset->asset_tag . ' berhasil dinyatakan Selesai Upgrade! Spesifikasi ter-update, komponen ter-checkout ke Action Logs, dan Laporan Maintenance telah dicatat.'
-        ]);
-    }
-
-    /**
-     * Sub-Menu: Halaman Laporan & Progress Upgrade (Tracking & Snapshots)
-     */
-    public function progressReport(Request $request)
-    {
-        $prefix = DB::getTablePrefix();
-
-        $baseQuery = DB::table('assets')
-            ->leftJoin('models', 'assets.model_id', '=', 'models.id')
-            ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
-            ->whereNull('assets.deleted_at')
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'LIKE', '%Intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Pentium%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Atom%');
-            })
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i3%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i5%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i7%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i9%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Xeon%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%xeon%');
-            })
-            ->where(function($q) {
-                $q->where('categories.name', 'NOT LIKE', '%LAPTOP%')
-                  ->where('categories.name', 'NOT LIKE', '%laptop%')
-                  ->orWhereNull('categories.name');
-            });
-
-        $totalNonCore = (clone $baseQuery)->count();
-        $totalScheduled = (clone $baseQuery)->where('assets.status_id', 17)->count();
-
-        $snapshots = $this->getSnapshots();
-        $initialTarget = !empty($snapshots) ? $snapshots[0]['total_target'] : 57;
-        
-        $completedCount = max(0, $initialTarget - $totalNonCore);
-        $remainingCount = $totalNonCore;
-        $progressPercent = $initialTarget > 0 ? round(($completedCount / $initialTarget) * 100, 1) : 0;
-
-        $scheduledAssets = DB::table('assets')
-            ->leftJoin('models', 'assets.model_id', '=', 'models.id')
-            ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
-            ->leftJoin('companies', 'assets.company_id', '=', 'companies.id')
-            ->leftJoin('locations', 'assets.location_id', '=', 'locations.id')
-            ->leftJoin('status_labels', 'assets.status_id', '=', 'status_labels.id')
-            ->leftJoin('users', function($join) {
-                $join->on('assets.assigned_to', '=', 'users.id')
-                     ->where('assets.assigned_type', '=', 'App\\Models\\User');
-            })
-            ->whereNull('assets.deleted_at')
-            ->where('assets.status_id', 17)
-            ->select(
-                'assets.id',
-                'assets.asset_tag',
-                'assets.name as asset_name',
-                'assets._snipeit_jenis_processor_12 as processor',
-                'assets._snipeit_jenis_ram_5 as ram',
-                'models.name as model_name',
-                'categories.name as category_name',
-                'companies.name as company_name',
-                'locations.name as location_name',
-                DB::raw("CONCAT(" . $prefix . "users.first_name, ' ', COALESCE(" . $prefix . "users.last_name, '')) as assigned_user")
-            )
-            ->orderBy('companies.name', 'ASC')
-            ->orderBy('assets.asset_tag', 'ASC')
-            ->get();
-
-        return view('analisa.progress_report', compact(
-            'totalNonCore',
-            'totalScheduled',
-            'initialTarget',
-            'completedCount',
-            'remainingCount',
-            'progressPercent',
-            'scheduledAssets',
-            'snapshots'
-        ));
-    }
-
-    /**
-     * AJAX: Ambil & Simpan Snapshot Progress Baru
-     */
-    public function createSnapshot(Request $request)
-    {
-        $title = $request->input('title') ?: 'Snapshot Progress Upgrade ' . date('d M Y');
-        $notes = $request->input('notes') ?: 'Snapshot otomatis kemajuan upgrade hardware';
-
-        $prefix = DB::getTablePrefix();
-
-        $baseQuery = DB::table('assets')
-            ->leftJoin('models', 'assets.model_id', '=', 'models.id')
-            ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
-            ->whereNull('assets.deleted_at')
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'LIKE', '%Intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Pentium%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Atom%');
-            })
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i3%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i5%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i7%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i9%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Xeon%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%xeon%');
-            })
-            ->where(function($q) {
-                $q->where('categories.name', 'NOT LIKE', '%LAPTOP%')
-                  ->where('categories.name', 'NOT LIKE', '%laptop%')
-                  ->orWhereNull('categories.name');
-            });
-
-        $totalNonCore = (clone $baseQuery)->count();
-        $totalScheduled = (clone $baseQuery)->where('assets.status_id', 17)->count();
-
-        $snapshots = $this->getSnapshots();
-        $initialTarget = !empty($snapshots) ? $snapshots[0]['total_target'] : $totalNonCore;
-        $completedCount = max(0, $initialTarget - $totalNonCore);
-        $progressPercent = $initialTarget > 0 ? round(($completedCount / $initialTarget) * 100, 1) : 0;
-
-        $newSnapshot = [
-            'id' => uniqid('snap_'),
-            'date' => date('Y-m-d H:i:s'),
-            'title' => $title,
-            'notes' => $notes,
-            'total_target' => $initialTarget,
-            'total_remaining' => $totalNonCore,
-            'total_scheduled' => $totalScheduled,
-            'total_completed' => $completedCount,
-            'progress_percent' => $progressPercent,
-            'created_by' => auth()->user() ? auth()->user()->first_name . ' ' . auth()->user()->last_name : 'Bakhtiyar Sierad'
         ];
 
-        array_unshift($snapshots, $newSnapshot);
-        $this->saveSnapshots($snapshots);
+        // Export ke Excel (.xls)
+        if ($request->input('export') === 'excel' || $request->input('export') === '1') {
+            $filename = 'Analisa_Hardware_Processor_' . strtoupper($cpuType) . '_' . date('Ymd_His') . '.xls';
+            $assets = (clone $query)->select($selectFields)->orderBy('companies.name', 'ASC')->orderBy('assets.asset_tag', 'ASC')->limit(2000)->get();
 
-        return response()->json([
-            'success' => true,
-            'snapshot' => $newSnapshot,
-            'message' => 'Snapshot progress berhasil disimpan!'
-        ]);
-    }
+            $html = view('custom.hardware_analysis_excel', compact(
+                'assets',
+                'countPentium',
+                'countCeleronAtom',
+                'countNonCore',
+                'countCore',
+                'countAllWithCpu',
+                'cpuType',
+                'specificCpu',
+                'search'
+            ))->render();
 
-    /**
-     * AJAX: Hapus Snapshot
-     */
-    public function deleteSnapshot(Request $request)
-    {
-        $snapshotId = $request->input('id');
-        $snapshots = $this->getSnapshots();
+            return response($html, 200, [
+                'Content-Type' => 'application/vnd.ms-excel; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Pragma' => 'no-cache',
+                'Expires' => '0'
+            ]);
+        }
 
-        $filtered = array_values(array_filter($snapshots, function($s) use ($snapshotId) {
-            return $s['id'] !== $snapshotId;
-        }));
-
-        $this->saveSnapshots($filtered);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Snapshot berhasil dihapus!'
-        ]);
-    }
-
-    /**
-     * Generate & Cetak Laporan Formal (A4 Landscape)
-     */
-    public function printReport(Request $request)
-    {
-        $prefix = DB::getTablePrefix();
-
-        $scheduledAssets = DB::table('assets')
-            ->leftJoin('models', 'assets.model_id', '=', 'models.id')
-            ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
-            ->leftJoin('companies', 'assets.company_id', '=', 'companies.id')
-            ->leftJoin('locations', 'assets.location_id', '=', 'locations.id')
-            ->leftJoin('status_labels', 'assets.status_id', '=', 'status_labels.id')
-            ->leftJoin('users', function($join) {
-                $join->on('assets.assigned_to', '=', 'users.id')
-                     ->where('assets.assigned_type', '=', 'App\\Models\\User');
-            })
-            ->whereNull('assets.deleted_at')
-            ->where('assets.status_id', 17)
-            ->select(
-                'assets.id',
-                'assets.asset_tag',
-                'assets.name as asset_name',
-                'assets._snipeit_jenis_processor_12 as processor',
-                'assets._snipeit_jenis_ram_5 as ram',
-                'models.name as model_name',
-                'categories.name as category_name',
-                'companies.name as company_name',
-                'locations.name as location_name',
-                DB::raw("CONCAT(" . $prefix . "users.first_name, ' ', COALESCE(" . $prefix . "users.last_name, '')) as assigned_user")
-            )
+        // Pagination
+        $assets = (clone $query)
+            ->select($selectFields)
             ->orderBy('companies.name', 'ASC')
             ->orderBy('assets.asset_tag', 'ASC')
-            ->get();
+            ->paginate($perPage)
+            ->appends($request->all());
 
-        $baseQuery = DB::table('assets')
-            ->leftJoin('models', 'assets.model_id', '=', 'models.id')
-            ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
-            ->whereNull('assets.deleted_at')
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'LIKE', '%Intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%intel%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Pentium%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Celeron%')
-                  ->orWhere('_snipeit_jenis_processor_12', 'LIKE', '%Atom%');
-            })
-            ->where(function($q) {
-                $q->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%core%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i3%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i5%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i7%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%i9%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%Xeon%')
-                  ->where('_snipeit_jenis_processor_12', 'NOT LIKE', '%xeon%');
-            })
-            ->where(function($q) {
-                $q->where('categories.name', 'NOT LIKE', '%LAPTOP%')
-                  ->where('categories.name', 'NOT LIKE', '%laptop%')
-                  ->orWhereNull('categories.name');
+        return view('custom.hardware_analysis', compact(
+            'assets',
+            'countPentium',
+            'countCeleronAtom',
+            'countNonCore',
+            'countCore',
+            'countAllWithCpu',
+            'cpuType',
+            'specificCpu',
+            'companyId',
+            'locationId',
+            'statusId',
+            'search',
+            'perPage',
+            'companies',
+            'locations',
+            'statuses',
+            'allProcessorVariants'
+        ));
+    }
+
+    /**
+     * Tampilkan Halaman Akumulasi Stok Komponen per Kategori
+     */
+    public function componentStockSummary(Request $request)
+    {
+        $allComponentCategories = \App\Models\Category::where('category_type', 'component')
+            ->with(['components' => function($q) {
+                $q->with(['location']);
+            }])
+            ->get()
+            ->filter(function($cat) {
+                return $cat->components->count() > 0;
             });
 
-        $totalNonCore = (clone $baseQuery)->count();
-        $totalScheduled = (clone $baseQuery)->where('assets.status_id', 17)->count();
+        // Hanya tampilkan kategori yang memiliki sisa stok ready > 0 (hilangkan kategori yang habis)
+        $dashboardCategories = $allComponentCategories->filter(function($cat) {
+            return $cat->components->sum(function($c) { return $c->numRemaining(); }) > 0;
+        })->sortBy('name');
 
-        $snapshots = $this->getSnapshots();
-        $initialTarget = !empty($snapshots) ? $snapshots[0]['total_target'] : 57;
-        $completedCount = max(0, $initialTarget - $totalNonCore);
-        $progressPercent = $initialTarget > 0 ? round(($completedCount / $initialTarget) * 100, 1) : 0;
+        // Hitung Bento KPI Stats
+        $totalCategoriesCount = $dashboardCategories->count();
+        $totalQtyAll = 0;
+        $totalRemainingAll = 0;
+        foreach ($dashboardCategories as $cat) {
+            $totalQtyAll += $cat->components->sum('qty');
+            $totalRemainingAll += $cat->components->sum(function($c) { return $c->numRemaining(); });
+        }
+        $totalUsedAll = max(0, $totalQtyAll - $totalRemainingAll);
 
-        return view('analisa.print_report', compact(
-            'scheduledAssets',
-            'totalNonCore',
-            'totalScheduled',
-            'initialTarget',
-            'completedCount',
-            'progressPercent'
+        // Fitur Export ke Excel / Spreadsheet (.xls)
+        if ($request->input('export') === 'excel' || $request->input('export') === '1') {
+            $filename = 'Stok_Komponen_BMSnipeIT_' . date('Ymd_His') . '.xls';
+            $html = view('custom.components_stock_excel', compact(
+                'dashboardCategories',
+                'totalCategoriesCount',
+                'totalQtyAll',
+                'totalRemainingAll',
+                'totalUsedAll'
+            ))->render();
+
+            return response($html, 200, [
+                'Content-Type' => 'application/vnd.ms-excel; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Pragma' => 'no-cache',
+                'Expires' => '0'
+            ]);
+        }
+
+        return view('custom.components_stock_summary', compact(
+            'dashboardCategories',
+            'totalCategoriesCount',
+            'totalQtyAll',
+            'totalRemainingAll',
+            'totalUsedAll'
+        ));
+    }
+
+    /**
+     * Tampilkan Halaman Log Mutasi Komponen (Riwayat Checkout, Checkin, Create, Update, Delete)
+     */
+    public function componentMutationLog(Request $request)
+    {
+        $actionType = $request->input('action_type', 'all');
+        $categoryId = $request->input('category_id', 'all');
+        $search = trim($request->input('search', ''));
+        $dateFrom = $request->input('date_from');
+        $dateTo = $request->input('date_to');
+        $perPage = in_array((int)$request->input('per_page'), [25, 50, 100, 250]) ? (int)$request->input('per_page') : 25;
+
+        // Base query untuk semua log mutasi komponen
+        $baseLogQuery = \App\Models\Actionlog::where('item_type', 'App\Models\Component');
+
+        // Hitung 4 Bento KPI Stats
+        $totalLogsCount = (clone $baseLogQuery)->count();
+        $totalCheckoutCount = (clone $baseLogQuery)->where('action_type', 'checkout')->count();
+        $totalCheckinCount = (clone $baseLogQuery)->where('action_type', 'checkin from')->count();
+        $totalCreateCount = (clone $baseLogQuery)->where('action_type', 'create')->count();
+
+        // Query dengan eager loading relasi lengkap (termasuk soft-deleted)
+        $query = (clone $baseLogQuery)
+            ->with([
+                'item' => function($q) {
+                    $q->withTrashed()->with(['category', 'location']);
+                },
+                'target' => function($q) {
+                    $q->withTrashed();
+                },
+                'adminuser' => function($q) {
+                    $q->withTrashed();
+                }
+            ])
+            ->orderBy('created_at', 'desc');
+
+        // Filter Action Type
+        if ($actionType && $actionType !== 'all') {
+            $query->where('action_type', $actionType);
+        }
+
+        // Filter Category
+        if ($categoryId && $categoryId !== 'all') {
+            $query->whereHasMorph('item', [\App\Models\Component::class], function($q) use ($categoryId) {
+                $q->where('category_id', $categoryId);
+            });
+        }
+
+        // Filter Search (Part Name, Serial, Model, Target Asset Tag/Name, Admin User, Note)
+        if (!empty($search)) {
+            $query->where(function($q) use ($search) {
+                $q->where('note', 'LIKE', "%{$search}%")
+                  ->orWhereHasMorph('item', [\App\Models\Component::class], function($iq) use ($search) {
+                      $iq->where('name', 'LIKE', "%{$search}%")
+                         ->orWhere('serial', 'LIKE', "%{$search}%")
+                         ->orWhere('model_number', 'LIKE', "%{$search}%");
+                  })
+                  ->orWhereHasMorph('target', [\App\Models\Asset::class], function($tq) use ($search) {
+                      $tq->where('name', 'LIKE', "%{$search}%")
+                         ->orWhere('asset_tag', 'LIKE', "%{$search}%");
+                  })
+                  ->orWhereHas('adminuser', function($uq) use ($search) {
+                      $uq->where('first_name', 'LIKE', "%{$search}%")
+                         ->orWhere('last_name', 'LIKE', "%{$search}%")
+                         ->orWhere('username', 'LIKE', "%{$search}%");
+                  });
+            });
+        }
+
+        // Filter Date Range
+        if (!empty($dateFrom)) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+        if (!empty($dateTo)) {
+            $query->whereDate('created_at', '<=', $dateTo);
+        }
+
+        // Kategori Komponen untuk Dropdown Filter
+        $componentCategories = \App\Models\Category::where('category_type', 'component')
+            ->orderBy('name', 'ASC')
+            ->get(['id', 'name']);
+
+        // Fitur Export ke Excel (.xls)
+        if ($request->input('export') === 'excel' || $request->input('export') === '1') {
+            $filename = 'Log_Mutasi_Komponen_BMSnipeIT_' . date('Ymd_His') . '.xls';
+            $logs = (clone $query)->limit(2000)->get();
+
+            $html = view('custom.components_mutation_excel', compact(
+                'logs',
+                'componentCategories',
+                'totalLogsCount',
+                'totalCheckoutCount',
+                'totalCheckinCount',
+                'totalCreateCount',
+                'actionType',
+                'categoryId',
+                'search',
+                'dateFrom',
+                'dateTo'
+            ))->render();
+
+            return response($html, 200, [
+                'Content-Type' => 'application/vnd.ms-excel; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Pragma' => 'no-cache',
+                'Expires' => '0'
+            ]);
+        }
+
+        // Pagination
+        $logs = $query->paginate($perPage)->appends($request->all());
+
+        return view('custom.components_mutation_log', compact(
+            'logs',
+            'componentCategories',
+            'totalLogsCount',
+            'totalCheckoutCount',
+            'totalCheckinCount',
+            'totalCreateCount',
+            'actionType',
+            'categoryId',
+            'search',
+            'dateFrom',
+            'dateTo',
+            'perPage'
+        ));
+    }
+
+    /**
+     * Tampilkan Halaman Formal Laporan Mutasi Komponen (A4 Landscape Siap Cetak / PDF)
+     */
+    public function componentMutationReport(Request $request)
+    {
+        $actionType = $request->input('action_type', 'all');
+        $categoryId = $request->input('category_id', 'all');
+        $search = trim($request->input('search', ''));
+        $dateFrom = $request->input('date_from');
+        $dateTo = $request->input('date_to');
+
+        // Base query
+        $baseQuery = \App\Models\Actionlog::where('item_type', 'App\Models\Component');
+
+        $query = (clone $baseQuery)
+            ->with([
+                'item' => function($q) {
+                    $q->withTrashed()->with(['category', 'location']);
+                },
+                'target' => function($q) {
+                    $q->withTrashed();
+                },
+                'adminuser' => function($q) {
+                    $q->withTrashed();
+                }
+            ])
+            ->orderBy('created_at', 'desc');
+
+        if ($actionType && $actionType !== 'all') {
+            $query->where('action_type', $actionType);
+        }
+
+        if ($categoryId && $categoryId !== 'all') {
+            $query->whereHasMorph('item', [\App\Models\Component::class], function($q) use ($categoryId) {
+                $q->where('category_id', $categoryId);
+            });
+        }
+
+        if (!empty($search)) {
+            $query->where(function($q) use ($search) {
+                $q->where('note', 'LIKE', "%{$search}%")
+                  ->orWhereHasMorph('item', [\App\Models\Component::class], function($iq) use ($search) {
+                      $iq->where('name', 'LIKE', "%{$search}%")
+                         ->orWhere('serial', 'LIKE', "%{$search}%")
+                         ->orWhere('model_number', 'LIKE', "%{$search}%");
+                  })
+                  ->orWhereHasMorph('target', [\App\Models\Asset::class], function($tq) use ($search) {
+                      $tq->where('name', 'LIKE', "%{$search}%")
+                         ->orWhere('asset_tag', 'LIKE', "%{$search}%");
+                  })
+                  ->orWhereHas('adminuser', function($uq) use ($search) {
+                      $uq->where('first_name', 'LIKE', "%{$search}%")
+                         ->orWhere('last_name', 'LIKE', "%{$search}%")
+                         ->orWhere('username', 'LIKE', "%{$search}%");
+                  });
+            });
+        }
+
+        if (!empty($dateFrom)) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+        if (!empty($dateTo)) {
+            $query->whereDate('created_at', '<=', $dateTo);
+        }
+
+        // Ambil data laporan (maksimum 1500 baris untuk cetak formal)
+        $logs = $query->limit(1500)->get();
+
+        // Hitung statistik untuk rentang laporan
+        $totalLogsCount = $logs->count();
+        $totalCheckoutCount = $logs->where('action_type', 'checkout')->count();
+        $totalCheckinCount = $logs->where('action_type', 'checkin from')->count();
+        $totalCreateCount = $logs->where('action_type', 'create')->count();
+        $totalQuantitySum = $logs->sum(function($l) { return $l->quantity ?: 1; });
+
+        // Category Model jika ada filter kategori
+        $selectedCategory = null;
+        if ($categoryId && $categoryId !== 'all') {
+            $selectedCategory = \App\Models\Category::find($categoryId);
+        }
+
+        // Format Periode Label Dinamis
+        if (!empty($dateFrom) && !empty($dateTo)) {
+            $periodeLabel = \Carbon\Carbon::parse($dateFrom)->format('d M Y') . ' s/d ' . \Carbon\Carbon::parse($dateTo)->format('d M Y');
+        } elseif (!empty($dateFrom)) {
+            $periodeLabel = 'Sejak ' . \Carbon\Carbon::parse($dateFrom)->format('d M Y');
+        } elseif (!empty($dateTo)) {
+            $periodeLabel = 'Sampai ' . \Carbon\Carbon::parse($dateTo)->format('d M Y');
+        } else {
+            $periodeLabel = 'Semua Riwayat Transaksi';
+        }
+
+        return view('custom.components_mutation_report', compact(
+            'logs',
+            'totalLogsCount',
+            'totalCheckoutCount',
+            'totalCheckinCount',
+            'totalCreateCount',
+            'totalQuantitySum',
+            'actionType',
+            'categoryId',
+            'selectedCategory',
+            'search',
+            'dateFrom',
+            'dateTo',
+            'periodeLabel'
+        ));
+    }
+
+    /**
+     * Helper terpadu untuk membangun query & sanitasi filter Log Mutasi Aset
+     */
+    private function buildAssetMutationQuery(Request $request)
+    {
+        $actionType = $request->input('action_type', 'all');
+        $categoryId = $request->input('category_id', 'all');
+        $companyId  = $request->input('company_id', 'all');
+        $search     = trim((string) $request->input('search', ''));
+
+        $dateFromRaw = $request->input('date_from');
+        $dateToRaw   = $request->input('date_to');
+        $dateFrom    = (!empty($dateFromRaw) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFromRaw)) ? $dateFromRaw : null;
+        $dateTo      = (!empty($dateToRaw) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateToRaw)) ? $dateToRaw : null;
+
+        // Base query khusus mutasi Aset Utama (termasuk date range agar KPI mencerminkan periode aktif)
+        $periodBaseQuery = \App\Models\Actionlog::where('item_type', Asset::class);
+
+        if ($dateFrom) {
+            $periodBaseQuery->whereDate('created_at', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $periodBaseQuery->whereDate('created_at', '<=', $dateTo);
+        }
+
+        // Filter query utama dengan eager loading polymorphic aman (withTrashed)
+        $query = (clone $periodBaseQuery)
+            ->with([
+                'item' => function ($q) {
+                    $q->withTrashed()->with(['model.category', 'location', 'company']);
+                },
+                'target' => function ($q) {
+                    $q->withTrashed();
+                },
+                'adminuser' => function ($q) {
+                    $q->withTrashed();
+                },
+            ])
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc');
+
+        if ($actionType && $actionType !== 'all') {
+            $query->where('action_type', $actionType);
+        }
+
+        if ($categoryId && $categoryId !== 'all') {
+            $query->whereHasMorph('item', [Asset::class], function ($q) use ($categoryId) {
+                $q->withTrashed()->whereHas('model', function ($mq) use ($categoryId) {
+                    $mq->where('category_id', $categoryId);
+                });
+            });
+        }
+
+        if ($companyId && $companyId !== 'all') {
+            $query->whereHasMorph('item', [Asset::class], function ($q) use ($companyId) {
+                $q->withTrashed()->where('company_id', $companyId);
+            });
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('note', 'LIKE', "%{$search}%")
+                  ->orWhereHasMorph('item', [Asset::class], function ($iq) use ($search) {
+                      $iq->withTrashed()->where(function ($sub) use ($search) {
+                          $sub->where('name', 'LIKE', "%{$search}%")
+                              ->orWhere('asset_tag', 'LIKE', "%{$search}%")
+                              ->orWhere('serial', 'LIKE', "%{$search}%");
+                      });
+                  })
+                  ->orWhereHasMorph('target', [
+                      Asset::class,
+                      \App\Models\User::class,
+                      \App\Models\Location::class,
+                  ], function ($tq, $type) use ($search) {
+                      $tq->withTrashed();
+                      if ($type === Asset::class) {
+                          $tq->where(function ($sub) use ($search) {
+                              $sub->where('name', 'LIKE', "%{$search}%")
+                                  ->orWhere('asset_tag', 'LIKE', "%{$search}%")
+                                  ->orWhere('serial', 'LIKE', "%{$search}%");
+                          });
+                      } elseif ($type === \App\Models\User::class) {
+                          $tq->where(function ($sub) use ($search) {
+                              $sub->where('first_name', 'LIKE', "%{$search}%")
+                                  ->orWhere('last_name', 'LIKE', "%{$search}%")
+                                  ->orWhere('username', 'LIKE', "%{$search}%");
+                          });
+                      } elseif ($type === \App\Models\Location::class) {
+                          $tq->where('name', 'LIKE', "%{$search}%");
+                      }
+                  })
+                  ->orWhereHas('adminuser', function ($uq) use ($search) {
+                      $uq->withTrashed()->where(function ($sub) use ($search) {
+                          $sub->where('first_name', 'LIKE', "%{$search}%")
+                              ->orWhere('last_name', 'LIKE', "%{$search}%")
+                              ->orWhere('username', 'LIKE', "%{$search}%");
+                      });
+                  });
+            });
+        }
+
+        return [
+            'periodBaseQuery' => $periodBaseQuery,
+            'query'           => $query,
+            'actionType'      => $actionType,
+            'categoryId'      => $categoryId,
+            'companyId'       => $companyId,
+            'search'          => $search,
+            'dateFrom'        => $dateFrom,
+            'dateTo'          => $dateTo,
+        ];
+    }
+
+    /**
+     * Tampilkan Halaman Log Mutasi Aset (In, Out, Create, Delete, Restore, Update)
+     */
+    public function assetMutationLog(Request $request)
+    {
+        if (!auth()->check() || !auth()->user()->can('view', Asset::class)) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $ctx = $this->buildAssetMutationQuery($request);
+        $periodBaseQuery = $ctx['periodBaseQuery'];
+        $query           = $ctx['query'];
+        $actionType      = $ctx['actionType'];
+        $categoryId      = $ctx['categoryId'];
+        $companyId       = $ctx['companyId'];
+        $search          = $ctx['search'];
+        $dateFrom        = $ctx['dateFrom'];
+        $dateTo          = $ctx['dateTo'];
+        $perPage         = in_array((int) $request->input('per_page'), [25, 50, 100, 250]) ? (int) $request->input('per_page') : 25;
+
+        // Bento KPI Stats (mengikuti rentang tanggal aktif)
+        $totalLogsCount     = (clone $periodBaseQuery)->count();
+        $totalCheckoutCount = (clone $periodBaseQuery)->where('action_type', 'checkout')->count();
+        $totalCheckinCount  = (clone $periodBaseQuery)->where('action_type', 'checkin from')->count();
+        $totalCreateCount   = (clone $periodBaseQuery)->where('action_type', 'create')->count();
+        $totalDeleteCount   = (clone $periodBaseQuery)->where('action_type', 'delete')->count();
+
+        $assetCategories = \App\Models\Category::where('category_type', 'asset')
+            ->orderBy('name', 'ASC')
+            ->get(['id', 'name']);
+
+        $companies = \App\Models\Company::orderBy('name', 'ASC')->get(['id', 'name']);
+
+        if ($request->input('export') === 'excel' || $request->input('export') === '1') {
+            $filename = 'Log_Mutasi_Aset_BMSnipeIT_' . date('Ymd_His') . '.xls';
+            $logs = (clone $query)->limit(2000)->get();
+
+            $html = view('custom.assets_mutation_excel', compact(
+                'logs',
+                'assetCategories',
+                'companies',
+                'totalLogsCount',
+                'totalCheckoutCount',
+                'totalCheckinCount',
+                'totalCreateCount',
+                'totalDeleteCount',
+                'actionType',
+                'categoryId',
+                'companyId',
+                'search',
+                'dateFrom',
+                'dateTo'
+            ))->render();
+
+            return response($html, 200, [
+                'Content-Type'        => 'application/vnd.ms-excel; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Pragma'              => 'no-cache',
+                'Expires'             => '0',
+            ]);
+        }
+
+        $logs = $query->paginate($perPage)->appends($request->all());
+
+        return view('custom.assets_mutation_log', compact(
+            'logs',
+            'assetCategories',
+            'companies',
+            'totalLogsCount',
+            'totalCheckoutCount',
+            'totalCheckinCount',
+            'totalCreateCount',
+            'totalDeleteCount',
+            'actionType',
+            'categoryId',
+            'companyId',
+            'search',
+            'dateFrom',
+            'dateTo',
+            'perPage'
+        ));
+    }
+
+    /**
+     * Tampilkan Halaman Formal Laporan Mutasi Aset (A4 Landscape Siap Cetak / PDF)
+     */
+    public function assetMutationReport(Request $request)
+    {
+        if (!auth()->check() || !auth()->user()->can('view', Asset::class)) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $ctx = $this->buildAssetMutationQuery($request);
+        $query      = $ctx['query'];
+        $actionType = $ctx['actionType'];
+        $categoryId = $ctx['categoryId'];
+        $companyId  = $ctx['companyId'];
+        $search     = $ctx['search'];
+        $dateFrom   = $ctx['dateFrom'];
+        $dateTo     = $ctx['dateTo'];
+
+        $logs = $query->limit(1500)->get();
+
+        $totalLogsCount     = $logs->count();
+        $totalCheckoutCount = $logs->where('action_type', 'checkout')->count();
+        $totalCheckinCount  = $logs->where('action_type', 'checkin from')->count();
+        $totalCreateCount   = $logs->where('action_type', 'create')->count();
+        $totalDeleteCount   = $logs->where('action_type', 'delete')->count();
+
+        $selectedCategory = ($categoryId && $categoryId !== 'all') ? \App\Models\Category::find($categoryId) : null;
+        $selectedCompany  = ($companyId && $companyId !== 'all') ? \App\Models\Company::find($companyId) : null;
+
+        if (!empty($dateFrom) && !empty($dateTo)) {
+            $periodeLabel = \Carbon\Carbon::parse($dateFrom)->format('d M Y') . ' s/d ' . \Carbon\Carbon::parse($dateTo)->format('d M Y');
+        } elseif (!empty($dateFrom)) {
+            $periodeLabel = 'Sejak ' . \Carbon\Carbon::parse($dateFrom)->format('d M Y');
+        } elseif (!empty($dateTo)) {
+            $periodeLabel = 'Sampai ' . \Carbon\Carbon::parse($dateTo)->format('d M Y');
+        } else {
+            $periodeLabel = 'Semua Riwayat Transaksi';
+        }
+
+        return view('custom.assets_mutation_report', compact(
+            'logs',
+            'totalLogsCount',
+            'totalCheckoutCount',
+            'totalCheckinCount',
+            'totalCreateCount',
+            'totalDeleteCount',
+            'actionType',
+            'categoryId',
+            'companyId',
+            'selectedCategory',
+            'selectedCompany',
+            'search',
+            'dateFrom',
+            'dateTo',
+            'periodeLabel'
         ));
     }
 }
