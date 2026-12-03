@@ -1771,6 +1771,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('custom/reports-by-category', [\App\Http\Controllers\CategoryReportController::class, 'index'])->name('custom.reports_by_category');
     Route::get('custom/bm-asset-report', [\App\Http\Controllers\BmAssetReportController::class, 'index'])->name('custom.bm_asset_report');
     Route::get('custom/bm-asset-report/print', [\App\Http\Controllers\BmAssetReportController::class, 'printPresentation'])->name('custom.bm_asset_report.print');
+    Route::post('custom/bm-asset-report/snapshot', [\App\Http\Controllers\BmAssetReportController::class, 'storeSnapshot'])->name('custom.bm_asset_report.snapshot');
     Route::get('custom/windows-license-summary', [\App\Http\Controllers\WindowsLicenseReportController::class, 'index'])->name('custom.windows_license_summary');
     Route::get('custom/windows-license-summary/export', [\App\Http\Controllers\WindowsLicenseReportController::class, 'export'])->name('custom.windows_license_summary.export');
 

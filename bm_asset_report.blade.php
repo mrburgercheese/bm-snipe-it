@@ -271,7 +271,14 @@ html[data-theme="dark"] .bm-table tfoot td {
             <h3><i class="fa fa-pie-chart text-aqua fa-fw"></i> Rekap Asset Berdasarkan Company &amp; Kategori</h3>
             <p>Ringkasan kuantitas aset aktif per entitas perusahaan dan kategori hardware, serta audit aset baru &amp; dihapus ({{ $periodLabel }}).</p>
         </div>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <form method="POST" action="{{ route('custom.bm_asset_report.snapshot') }}" style="margin: 0;" onsubmit="return confirm('Simpan snapshot komposisi aset bulan {{ date('Y-m') }} sekarang untuk arsip audit ISO 9001:2015?');">
+                @csrf
+                <input type="hidden" name="month" value="{{ date('Y-m') }}">
+                <button type="submit" class="btn btn-info btn-sm" style="font-weight: 600;">
+                    <i class="fa fa-camera fa-fw"></i> Simpan Snapshot ({{ date('Y-m') }})
+                </button>
+            </form>
             <a href="{{ route('custom.bm_asset_report.print', ['date_from' => $dateFrom, 'date_to' => $dateTo]) }}" target="_blank" class="btn btn-warning btn-sm" style="font-weight: 600;">
                 <i class="fa fa-television fa-fw"></i> Generate Laporan (16:9)
             </a>
@@ -281,10 +288,30 @@ html[data-theme="dark"] .bm-table tfoot td {
         </div>
     </div>
 
+    @if (!empty($activeSnapshotMeta))
+        <div class="alert alert-info" style="margin-bottom: 14px; border-radius: 8px;">
+            <i class="fa fa-archive fa-fw"></i>
+            <strong>Mode Snapshot Historis ({{ $activeSnapshotMeta['month'] }})</strong> &mdash;
+            Menampilkan komposisi aset per akhir periode snapshot (diambil pada <strong>{{ $activeSnapshotMeta['captured_at'] }}</strong> oleh <strong>{{ $activeSnapshotMeta['captured_by'] }}</strong>).
+            <a href="{{ route('custom.bm_asset_report') }}" class="btn btn-xs btn-default pull-right">Kembali ke Live Data</a>
+        </div>
+    @endif
+
     {{-- Filter Bar --}}
     <div class="bm-filter-bar">
         <form method="GET" action="{{ route('custom.bm_asset_report') }}" id="bmAssetReportFilterForm" class="form-inline">
             <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="snapshot" style="display: block; font-size: 11.5px; font-weight: 600; margin-bottom: 3px;">Mode / Snapshot ISO</label>
+                    <select id="snapshot" name="snapshot" class="form-control input-sm" onchange="this.form.submit()" style="min-width: 170px;">
+                        <option value="live" {{ ($selectedSnapshot ?? 'live') === 'live' ? 'selected' : '' }}>Live Real-Time (Saat Ini)</option>
+                        @foreach (($availableSnapshots ?? []) as $snapMonth => $snapInfo)
+                            <option value="{{ $snapMonth }}" {{ ($selectedSnapshot ?? 'live') === $snapMonth ? 'selected' : '' }}>
+                                Snapshot {{ $snapMonth }} ({{ number_format($snapInfo['grand_total']) }} unit)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="form-group" style="margin-bottom: 0;">
                     <label for="date_from" style="display: block; font-size: 11.5px; font-weight: 600; margin-bottom: 3px;">Tanggal Awal</label>
                     <input type="date" id="date_from" name="date_from" value="{{ $dateFrom }}" class="form-control input-sm" style="width: 145px;">
@@ -385,7 +412,15 @@ html[data-theme="dark"] .bm-table tfoot td {
                             @foreach ($categoryNames as $categoryName)
                                 <td style="text-align: center;">{{ number_format($categoryTotals[$categoryName] ?? 0) }}</td>
                             @endforeach
-                            <td style="text-align: center; color: #0284c7;">{{ number_format($grandTotal) }}</td>
+                            <td style="text-align: center; color: #0284c7;">
+                                {{ number_format($grandTotal) }}
+                                @if (!empty($previousSnapshotDelta))
+                                    @php $d = $previousSnapshotDelta['diff']; @endphp
+                                    <div style="font-size: 10px; font-weight: 600; color: {{ $d >= 0 ? '#16a34a' : '#dc2626' }};">
+                                        ({{ $d >= 0 ? '+' : '' }}{{ number_format($d) }} vs {{ $previousSnapshotDelta['month'] }})
+                                    </div>
+                                @endif
+                            </td>
                         </tr>
                     </tfoot>
                 @endif

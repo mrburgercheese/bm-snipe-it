@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.49] - 2026-12-03 16:40
+### Penambahan Monthly Snapshot Akhir Bulan (Traceability Audit ISO 9001:2015)
+- **Artisan Command (`BmAssetSnapshot.php`)**:
+  - Menambahkan command `php artisan bm:asset-snapshot {--month=YYYY-MM}` untuk menyimpan snapshot bulanan komposisi pivot `Company x Kategori` ke `storage/app/bm_asset_snapshots/YYYY-MM.json`.
+- **Controller & UI (`BmAssetReportController.php`, `bm_asset_report.blade.php`, `web.php`)**:
+  - Menambahkan tombol **Simpan Snapshot (`YYYY-MM`)** (`POST custom/bm-asset-report/snapshot`) dan dropdown pemilih **Mode / Snapshot ISO** (`Live Real-Time` vs arsip bulan historis).
+  - Menambahkan indikator selisih **Delta MoM** (`+/-` vs snapshot terakhir) pada baris *Grand Total* saat mode *Live*.
+
 ## [1.9.48] - 2026-12-03 15:58
 ### Penambahan Modul `BM Aset Report` (Rekap Company x Kategori & Laporan 16:9)
 - **Controller (`BmAssetReportController.php`)**:

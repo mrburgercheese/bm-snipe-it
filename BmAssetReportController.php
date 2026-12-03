@@ -141,7 +141,89 @@ class BmAssetReportController extends Controller
     }
 
     /**
-     * Halaman utama BM Aset Report (Rekap Pivot Company x Kategori & Audit Create/Delete)
+     * Direktori penyimpanan snapshot JSON bulanan
+     */
+    private function getSnapshotDir()
+    {
+        $dir = storage_path('app/bm_asset_snapshots');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        return $dir;
+    }
+
+    /**
+     * Daftar bulan snapshot yang tersedia (terurut terbaru di atas)
+     */
+    public function listAvailableSnapshots()
+    {
+        $dir = $this->getSnapshotDir();
+        $files = glob($dir . '/*.json') ?: [];
+        $list = [];
+        foreach ($files as $file) {
+            $base = basename($file, '.json');
+            if (preg_match('/^\d{4}-\d{2}$/', $base)) {
+                $raw = @file_get_contents($file);
+                $decoded = $raw ? json_decode($raw, true) : null;
+                $list[$base] = [
+                    'month'       => $base,
+                    'captured_at' => $decoded['captured_at'] ?? date('Y-m-d H:i:s', filemtime($file)),
+                    'captured_by' => $decoded['captured_by'] ?? 'System',
+                    'grand_total' => (int) ($decoded['grand_total'] ?? 0),
+                ];
+            }
+        }
+        krsort($list);
+        return $list;
+    }
+
+    /**
+     * Ambil & simpan snapshot pivot aset untuk bulan tertentu (YYYY-MM)
+     */
+    public function captureMonthlySnapshot($month = null, $capturedBy = null)
+    {
+        $month = ($month && preg_match('/^\d{4}-\d{2}$/', $month)) ? $month : date('Y-m');
+        $live = $this->buildReportData(new Request([]), 1);
+
+        $payload = [
+            'month'           => $month,
+            'captured_at'     => date('Y-m-d H:i:s') . ' WIB',
+            'captured_by'     => $capturedBy ?: (auth()->user() ? (auth()->user()->display_name ?: auth()->user()->username) : 'System'),
+            'grand_total'     => (int) $live['grandTotal'],
+            'repair_total'    => (int) $live['repairTotal'],
+            'loan_total'      => (int) $live['loanTotal'],
+            'category_names'  => $live['categoryNames'],
+            'category_totals' => $live['categoryTotals'],
+            'company_map'     => $live['companyMap'],
+        ];
+
+        $path = $this->getSnapshotDir() . '/' . $month . '.json';
+        file_put_contents($path, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+        return $path;
+    }
+
+    /**
+     * Endpoint POST untuk menyimpan snapshot bulan berjalan dari UI
+     */
+    public function storeSnapshot(Request $request)
+    {
+        $this->authorizeAccess();
+
+        $month = $request->input('month', date('Y-m'));
+        if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $month = date('Y-m');
+        }
+
+        $this->captureMonthlySnapshot($month);
+
+        return redirect()
+            ->route('custom.bm_asset_report', ['snapshot' => $month])
+            ->with('success', "Snapshot aset bulan {$month} berhasil disimpan untuk arsip audit ISO 9001:2015.");
+    }
+
+    /**
+     * Halaman utama BM Aset Report (Rekap Pivot Company x Kategori, Snapshot Bulanan & Audit Create/Delete)
      */
     public function index(Request $request)
     {
@@ -149,6 +231,49 @@ class BmAssetReportController extends Controller
 
         $isExcel = ($request->input('export') === 'excel' || $request->input('export') === '1');
         $data = $this->buildReportData($request, $isExcel ? 2000 : 500);
+
+        $availableSnapshots = $this->listAvailableSnapshots();
+        $selectedSnapshot = $request->input('snapshot', 'live');
+        $activeSnapshotMeta = null;
+
+        // Jika user memilih snapshot historis, override matrix pivot dengan data snapshot bulan tsb
+        if ($selectedSnapshot !== 'live' && preg_match('/^\d{4}-\d{2}$/', $selectedSnapshot)) {
+            $snapPath = $this->getSnapshotDir() . '/' . $selectedSnapshot . '.json';
+            if (is_file($snapPath)) {
+                $snap = json_decode((string) file_get_contents($snapPath), true);
+                if (is_array($snap)) {
+                    $data['companyMap']     = $snap['company_map'] ?? [];
+                    $data['categoryNames']  = $snap['category_names'] ?? [];
+                    $data['categoryTotals'] = $snap['category_totals'] ?? [];
+                    $data['grandTotal']     = (int) ($snap['grand_total'] ?? 0);
+                    $data['repairTotal']    = (int) ($snap['repair_total'] ?? $data['repairTotal']);
+                    $data['loanTotal']      = (int) ($snap['loan_total'] ?? $data['loanTotal']);
+                    $activeSnapshotMeta = [
+                        'month'       => $snap['month'] ?? $selectedSnapshot,
+                        'captured_at' => $snap['captured_at'] ?? '-',
+                        'captured_by' => $snap['captured_by'] ?? 'System',
+                    ];
+                }
+            }
+        }
+
+        // Hitung perbandingan delta terhadap snapshot terakhir (saat mode live)
+        $previousSnapshotDelta = null;
+        if ($selectedSnapshot === 'live' && !empty($availableSnapshots)) {
+            $latestSnap = reset($availableSnapshots);
+            if ($latestSnap) {
+                $previousSnapshotDelta = [
+                    'month' => $latestSnap['month'],
+                    'diff'  => (int) $data['grandTotal'] - (int) $latestSnap['grand_total'],
+                    'prev'  => (int) $latestSnap['grand_total'],
+                ];
+            }
+        }
+
+        $data['availableSnapshots']    = $availableSnapshots;
+        $data['selectedSnapshot']      = $selectedSnapshot;
+        $data['activeSnapshotMeta']    = $activeSnapshotMeta;
+        $data['previousSnapshotDelta'] = $previousSnapshotDelta;
 
         if ($isExcel) {
             $filename = 'BM_Aset_Report_' . date('Ymd_His') . '.xls';
