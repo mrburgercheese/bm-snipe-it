@@ -298,6 +298,90 @@ Analisa Hardware — Pemetaan Processor PC
 .pagination-footer .pagination {
     margin: 0;
 }
+/* Dark Mode Support (Snipe-IT html[data-theme="dark"]) */
+html[data-theme="dark"] .kpi-metric-box,
+html[data-theme="dark"] .hardware-card {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .kpi-metric-box .box-label { color: #cbd5e1 !important; }
+html[data-theme="dark"] .kpi-metric-box .box-desc { color: #94a3b8 !important; }
+html[data-theme="dark"] .cpu-nav-tabs,
+html[data-theme="dark"] .filter-box-bar,
+html[data-theme="dark"] .pagination-footer {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+}
+html[data-theme="dark"] .cpu-nav-tabs .nav-tab-item {
+    color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .cpu-nav-tabs .nav-tab-item:hover {
+    background-color: #1e293b !important;
+    color: #38bdf8 !important;
+}
+html[data-theme="dark"] .cpu-nav-tabs .nav-tab-item.active {
+    background-color: #1e293b !important;
+    color: #38bdf8 !important;
+    border-color: #334155 #334155 #1e293b !important;
+}
+html[data-theme="dark"] .filter-box-bar .form-control {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
+    border-color: #475569 !important;
+}
+html[data-theme="dark"] .filter-box-bar .btn-default,
+html[data-theme="dark"] .hardware-card .btn-default {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #475569 !important;
+}
+html[data-theme="dark"] .live-alert-banner {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+    border-color: #334155 !important;
+    color: #bae6fd !important;
+}
+html[data-theme="dark"] .table-hardware { background-color: #1e293b !important; }
+html[data-theme="dark"] .table-hardware thead th {
+    background-color: #0f172a !important;
+    color: #cbd5e1 !important;
+    border-bottom-color: #334155 !important;
+}
+html[data-theme="dark"] .table-hardware tbody td {
+    border-top-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .table-hardware tbody tr:hover { background-color: #263349 !important; }
+html[data-theme="dark"] .badge-tag {
+    background-color: #172554 !important;
+    color: #93c5fd !important;
+    border-color: #1d4ed8 !important;
+}
+html[data-theme="dark"] .badge-spec,
+html[data-theme="dark"] .badge-cpu-default {
+    background-color: #334155 !important;
+    color: #e2e8f0 !important;
+    border-color: #475569 !important;
+}
+html[data-theme="dark"] .hardware-card [style*="background: #fffbeb"] {
+    background: #1e293b !important;
+    border-bottom-color: #78350f !important;
+}
+html[data-theme="dark"] .hardware-card [style*="color: #92400e"] { color: #fcd34d !important; }
+html[data-theme="dark"] .hardware-card [style*="color: #0f172a"],
+html[data-theme="dark"] .hardware-card [style*="color: #1e293b"],
+html[data-theme="dark"] .hardware-card [style*="color: #334155"] {
+    color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .hardware-card [style*="color: #64748b"],
+html[data-theme="dark"] .hardware-card [style*="color: #475569"] {
+    color: #94a3b8 !important;
+}
+html[data-theme="dark"] .hardware-card [style*="background-color: #f1f5f9"] {
+    background-color: #334155 !important;
+    border-color: #475569 !important;
+    color: #cbd5e1 !important;
+}
 </style>
 
 {{-- Live Info Banner --}}

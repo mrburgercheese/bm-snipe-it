@@ -83,6 +83,80 @@ Evaluasi Penyedia Eksternal Jasa (ISP) - F-MSP-98/0
         border-bottom: 1px solid #f1f5f9;
         font-size: 12.5px;
     }
+    /* Dark Mode Support (Snipe-IT html[data-theme="dark"]) */
+    html[data-theme="dark"] .isp-card,
+    html[data-theme="dark"] .isp-kpi-box {
+        background: #1e293b !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] .isp-kpi-label { color: #94a3b8 !important; }
+    html[data-theme="dark"] .isp-kpi-value { color: #f8fafc !important; }
+    html[data-theme="dark"] .isp-nav-tabs {
+        background: #0f172a !important;
+        border-bottom-color: #334155 !important;
+    }
+    html[data-theme="dark"] .isp-tab-item {
+        background: #1e293b !important;
+        color: #cbd5e1 !important;
+        border-color: #334155 !important;
+    }
+    html[data-theme="dark"] .isp-tab-item.active {
+        background: #2563eb !important;
+        color: #ffffff !important;
+        border-color: #3b82f6 !important;
+    }
+    html[data-theme="dark"] .table-isp { background: #1e293b !important; }
+    html[data-theme="dark"] .table-isp th {
+        background: #0f172a !important;
+        color: #cbd5e1 !important;
+        border-bottom-color: #334155 !important;
+    }
+    html[data-theme="dark"] .table-isp td {
+        border-bottom-color: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] .table-isp tbody tr:hover { background: #263349 !important; }
+    html[data-theme="dark"] .isp-card .form-control,
+    html[data-theme="dark"] .isp-card select,
+    html[data-theme="dark"] .isp-card input,
+    html[data-theme="dark"] #ispEvalModal .form-control {
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+        border-color: #475569 !important;
+    }
+    html[data-theme="dark"] .isp-card .btn-default,
+    html[data-theme="dark"] #ispEvalModal .btn-default {
+        background-color: #1e293b !important;
+        color: #e2e8f0 !important;
+        border-color: #475569 !important;
+    }
+    html[data-theme="dark"] .isp-card [style*="background: #f8fafc"],
+    html[data-theme="dark"] .isp-card [style*="background: #fff"],
+    html[data-theme="dark"] #ispEvalModal .modal-body,
+    html[data-theme="dark"] #ispEvalModal .modal-footer,
+    html[data-theme="dark"] #ispEvalModal [style*="background: #f8fafc"],
+    html[data-theme="dark"] #ispEvalModal [style*="background: #f1f5f9"] {
+        background: #1e293b !important;
+        border-color: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] .isp-card [style*="color: #0f172a"],
+    html[data-theme="dark"] .isp-card [style*="color: #334155"],
+    html[data-theme="dark"] h3[style*="color: #0f172a"],
+    html[data-theme="dark"] #ispEvalModal [style*="color: #0f172a"] {
+        color: #f8fafc !important;
+    }
+    html[data-theme="dark"] .isp-card [style*="color: #64748b"],
+    html[data-theme="dark"] .isp-card [style*="color: #475569"],
+    html[data-theme="dark"] p[style*="color: #64748b"],
+    html[data-theme="dark"] #ispEvalModal [style*="color: #64748b"],
+    html[data-theme="dark"] #ispEvalModal [style*="color: #475569"] {
+        color: #94a3b8 !important;
+    }
+    html[data-theme="dark"] .isp-card [style*="color: #1d4ed8"] {
+        color: #93c5fd !important;
+    }
 </style>
 
 {{-- Header Banner --}}

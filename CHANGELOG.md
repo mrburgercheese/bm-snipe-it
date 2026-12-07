@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.9.63] - 2026-12-07 16:21
+### Dukungan Penuh Dark & Light Mode pada Seluruh Menu `Audit & Pemeliharaan`
+- **Views (`hardware_analysis.blade.php`, `upgrade_waiting_list.blade.php`, `isp_evaluation_index.blade.php`, `cleaning_index.blade.php`)**:
+  - Menambahkan aturan CSS `html[data-theme="dark"]` lengkap untuk kartu KPI, tab navigasi, filter bar, header & isi tabel, badge, input/textarea inline, serta modal dialog pada keempat menu di bawah **Audit & Pemeliharaan** agar kontras dan terbaca optimal di mode gelap maupun terang.
+
 ## [1.9.62] - 2026-12-07 15:53
 ### Penguncian Permanen (*Anti-Overwrite Lock*) Tanda Tangan Digital `F-MSP-98/0`
 - **Backend (`IspEvaluationController.php`)**:

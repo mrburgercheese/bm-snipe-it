@@ -118,6 +118,82 @@ Waiting List Upgrade Processor
         word-break: break-word;
         display: block;
     }
+    /* Dark Mode Support (Snipe-IT html[data-theme="dark"]) */
+    html[data-theme="dark"] .wl-card,
+    html[data-theme="dark"] .wl-kpi-box {
+        background: #1e293b !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] .wl-kpi-label { color: #94a3b8 !important; }
+    html[data-theme="dark"] .wl-kpi-value { color: #f8fafc !important; }
+    html[data-theme="dark"] .wl-nav-tabs,
+    html[data-theme="dark"] .wl-filter-bar {
+        background: #0f172a !important;
+        border-color: #334155 !important;
+    }
+    html[data-theme="dark"] .wl-tab-item {
+        background: #1e293b !important;
+        color: #cbd5e1 !important;
+        border-color: #334155 !important;
+    }
+    html[data-theme="dark"] .wl-tab-item.active {
+        background: #2563eb !important;
+        color: #ffffff !important;
+        border-color: #3b82f6 !important;
+    }
+    html[data-theme="dark"] .table-wl { background: #1e293b !important; }
+    html[data-theme="dark"] .table-wl th {
+        background: #0f172a !important;
+        color: #cbd5e1 !important;
+        border-bottom-color: #334155 !important;
+    }
+    html[data-theme="dark"] .table-wl td {
+        border-bottom-color: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] .table-wl tbody tr:hover { background: #263349 !important; }
+    html[data-theme="dark"] .badge-tag {
+        background: #172554 !important;
+        color: #93c5fd !important;
+        border-color: #1d4ed8 !important;
+    }
+    html[data-theme="dark"] .wl-card .form-control,
+    html[data-theme="dark"] .wl-card select,
+    html[data-theme="dark"] .wl-card input,
+    html[data-theme="dark"] .wl-card textarea {
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+        border-color: #475569 !important;
+    }
+    html[data-theme="dark"] .wl-card .btn-default {
+        background-color: #1e293b !important;
+        color: #e2e8f0 !important;
+        border-color: #475569 !important;
+    }
+    html[data-theme="dark"] .wl-card [style*="background: #eff6ff"] {
+        background: #0f172a !important;
+        border-bottom-color: #334155 !important;
+        color: #93c5fd !important;
+    }
+    html[data-theme="dark"] .wl-card [style*="background: #f8fafc"],
+    html[data-theme="dark"] .wl-card [style*="background: #fff"] {
+        background: #0f172a !important;
+    }
+    html[data-theme="dark"] .wl-card [style*="background: #e2e8f0"] {
+        background: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] .wl-card [style*="color: #0f172a"],
+    html[data-theme="dark"] .wl-card [style*="color: #334155"],
+    html[data-theme="dark"] h3[style*="color: #0f172a"] {
+        color: #f8fafc !important;
+    }
+    html[data-theme="dark"] .wl-card [style*="color: #64748b"],
+    html[data-theme="dark"] .wl-card [style*="color: #475569"],
+    html[data-theme="dark"] p[style*="color: #64748b"] {
+        color: #94a3b8 !important;
+    }
 </style>
 
 {{-- Header Banner --}}

@@ -427,6 +427,87 @@ Maintenance Cleaning Box Panel & Rack Jaringan
         color: #64748b;
         font-size: 10px;
     }
+    /* Dark Mode Support (Snipe-IT html[data-theme="dark"]) */
+    html[data-theme="dark"] .filter-bar,
+    html[data-theme="dark"] .box {
+        background: #1e293b !important;
+        border-color: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] .filter-bar .form-control,
+    html[data-theme="dark"] .form-control-refined,
+    html[data-theme="dark"] #modal-realisasi .form-control {
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+        border-color: #475569 !important;
+    }
+    html[data-theme="dark"] .filter-bar .btn-default,
+    html[data-theme="dark"] .box .btn-default,
+    html[data-theme="dark"] #modal-realisasi .btn-default {
+        background-color: #1e293b !important;
+        color: #e2e8f0 !important;
+        border-color: #475569 !important;
+    }
+    html[data-theme="dark"] .box-header {
+        border-bottom-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] .table thead th {
+        background-color: #0f172a !important;
+        color: #cbd5e1 !important;
+        border-color: #334155 !important;
+    }
+    html[data-theme="dark"] .table tbody td {
+        border-color: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] .table tbody tr:hover { background-color: #263349 !important; }
+    html[data-theme="dark"] .badge-asset-tag,
+    html[data-theme="dark"] .badge-tag-pill {
+        background-color: #172554 !important;
+        color: #93c5fd !important;
+        border-color: #1d4ed8 !important;
+    }
+    html[data-theme="dark"] .badge-period-pill {
+        background-color: #334155 !important;
+        color: #e2e8f0 !important;
+        border-color: #475569 !important;
+    }
+    html[data-theme="dark"] .asset-hero-box,
+    html[data-theme="dark"] .check-card,
+    html[data-theme="dark"] .upload-card-refined,
+    html[data-theme="dark"] .preview-box,
+    html[data-theme="dark"] #modal-realisasi .modal-body,
+    html[data-theme="dark"] #modal-realisasi .modal-footer {
+        background: #0f172a !important;
+        border-color: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] .check-card.checked {
+        background: #064e3b !important;
+        border-color: #10b981 !important;
+    }
+    html[data-theme="dark"] .check-title,
+    html[data-theme="dark"] .checklist-section-title,
+    html[data-theme="dark"] .form-group-refined label,
+    html[data-theme="dark"] .upload-card-title,
+    html[data-theme="dark"] .preview-info .filename {
+        color: #f8fafc !important;
+    }
+    html[data-theme="dark"] .check-desc,
+    html[data-theme="dark"] .upload-card-subtitle,
+    html[data-theme="dark"] .preview-info .filesize {
+        color: #94a3b8 !important;
+    }
+    html[data-theme="dark"] [style*="color: #0f172a"],
+    html[data-theme="dark"] [style*="color: #1e293b"],
+    html[data-theme="dark"] [style*="color: #334155"] {
+        color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] [style*="color: #64748b"],
+    html[data-theme="dark"] [style*="color: #475569"] {
+        color: #94a3b8 !important;
+    }
 </style>
 
 {{-- Flash Messages --}}
