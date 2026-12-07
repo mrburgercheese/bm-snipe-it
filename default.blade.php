@@ -1401,10 +1401,51 @@
                                     <x-icon type="angle-left" class="pull-right fa-fw"/>
                                 </a>
                                 <ul class="treeview-menu"{!! (request()->is(['*analisa*', '*cleaning*']) ? ' style="display: block;"' : '') !!}>
-                                    <li{!! (request()->is(['*analisa*']) ? ' class="active"' : '') !!}>
+                                    <li{!! (request()->routeIs(['hardware.analisa.index', 'custom.hardware_analisa']) ? ' class="active"' : '') !!}>
                                         <a href="{{ route('hardware.analisa.index') }}">
                                             <i class="fa fa-calculator text-blue fa-fw"></i>
                                             <span>Analisa Hardware</span>
+                                        </a>
+                                    </li>
+                                    <li{!! (request()->routeIs(['hardware.upgrade_waiting_list']) ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('hardware.upgrade_waiting_list') }}">
+                                            <i class="fa fa-list-alt text-yellow fa-fw"></i>
+                                            <span>Waiting List Upgrade</span>
+                                            @php
+                                                $wlMenuCount = 0;
+                                                try {
+                                                    $wlMenuCount = \Illuminate\Support\Facades\DB::table('bm_upgrade_waiting_list')->where('status', 'waiting')->count();
+                                                } catch (\Throwable $e) {
+                                                    $wlMenuCount = 0;
+                                                }
+                                            @endphp
+                                            @if($wlMenuCount > 0)
+                                                <span class="pull-right-container">
+                                                    <span class="label label-warning pull-right">{{ $wlMenuCount }}</span>
+                                                </span>
+                                            @endif
+                                        </a>
+                                    </li>
+                                    <li{!! (request()->routeIs(['isp.evaluation.*']) ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('isp.evaluation.index') }}">
+                                            <i class="fa fa-globe text-blue fa-fw"></i>
+                                            <span>Evaluasi ISP (F-MSP-98/0)</span>
+                                            @php
+                                                $ispPendingMenuCount = 0;
+                                                try {
+                                                    $curSem = \App\Http\Controllers\IspEvaluationController::currentSemesterCode();
+                                                    $totalIspLic = \Illuminate\Support\Facades\DB::table('licenses')->whereNull('deleted_at')->where('category_id', 51)->count();
+                                                    $doneIspEval = \Illuminate\Support\Facades\DB::table('bm_isp_evaluations')->where('period_code', $curSem)->count();
+                                                    $ispPendingMenuCount = max(0, $totalIspLic - $doneIspEval);
+                                                } catch (\Throwable $e) {
+                                                    $ispPendingMenuCount = 0;
+                                                }
+                                            @endphp
+                                            @if($ispPendingMenuCount > 0)
+                                                <span class="pull-right-container">
+                                                    <span class="label label-info pull-right">{{ $ispPendingMenuCount }}</span>
+                                                </span>
+                                            @endif
                                         </a>
                                     </li>
                                     <li{!! (request()->is(['*cleaning*']) ? ' class="active"' : '') !!}>

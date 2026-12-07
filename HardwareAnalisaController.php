@@ -178,6 +178,11 @@ class HardwareAnalisaController extends Controller
             ->paginate($perPage)
             ->appends($request->all());
 
+        $waitingAssetIds = DB::table('bm_upgrade_waiting_list')
+            ->where('status', 'waiting')
+            ->pluck('asset_id')
+            ->toArray();
+
         return view('custom.hardware_analysis', compact(
             'assets',
             'countPentium',
@@ -195,7 +200,8 @@ class HardwareAnalisaController extends Controller
             'companies',
             'locations',
             'statuses',
-            'allProcessorVariants'
+            'allProcessorVariants',
+            'waitingAssetIds'
         ));
     }
 
@@ -745,5 +751,490 @@ class HardwareAnalisaController extends Controller
             'dateTo',
             'periodeLabel'
         ));
+    }
+
+    /**
+     * Halaman Waiting List Upgrade Processor & Riwayat Selesai
+     */
+    public function upgradeWaitingList(Request $request)
+    {
+        $prefix = DB::getTablePrefix();
+        $tab = in_array($request->input('tab'), ['waiting', 'completed', 'snapshots']) ? $request->input('tab') : 'waiting';
+        $companyId = $request->input('company_id', 'all');
+        $locationId = $request->input('location_id', 'all');
+        $priority = $request->input('priority', 'all');
+        $search = trim((string) $request->input('search', ''));
+        $perPage = in_array((int) $request->input('per_page'), [25, 50, 100, 250]) ? (int) $request->input('per_page') : 25;
+
+        // KPI Metrics
+        $totalWaiting = DB::table('bm_upgrade_waiting_list')->where('status', 'waiting')->count();
+        $highPriority = DB::table('bm_upgrade_waiting_list')->where('status', 'waiting')->where('priority', 'high')->count();
+        $completedThisMonth = DB::table('bm_upgrade_waiting_list')
+            ->where('status', 'completed')
+            ->whereYear('completed_at', date('Y'))
+            ->whereMonth('completed_at', date('m'))
+            ->count();
+        $totalCompleted = DB::table('bm_upgrade_waiting_list')->where('status', 'completed')->count();
+        $totalSnapshots = DB::table('bm_upgrade_snapshots')->count();
+
+        $companies = DB::table('companies')->orderBy('name', 'ASC')->get(['id', 'name']);
+        $locations = DB::table('locations')->orderBy('name', 'ASC')->get(['id', 'name']);
+
+        if ($tab === 'snapshots') {
+            $snapshots = DB::table('bm_upgrade_snapshots as s')
+                ->leftJoin('users as u', 's.captured_by', '=', 'u.id')
+                ->select([
+                    's.*',
+                    DB::raw("CONCAT(" . $prefix . "u.first_name, ' ', COALESCE(" . $prefix . "u.last_name, '')) as captured_by_name"),
+                ])
+                ->orderBy('s.captured_at', 'DESC')
+                ->orderBy('s.id', 'DESC')
+                ->get();
+
+            // Hitung delta vs snapshot tepat sebelumnya (urutan terbaru -> terlama)
+            for ($i = 0; $i < $snapshots->count(); $i++) {
+                $curr = $snapshots[$i];
+                $prev = $snapshots[$i + 1] ?? null;
+                $curr->delta_planned = $prev ? ($curr->planned_count - $prev->planned_count) : null;
+                $curr->delta_completed = $prev ? ($curr->completed_count - $prev->completed_count) : null;
+                $curr->delta_waiting = $prev ? ($curr->waiting_count - $prev->waiting_count) : null;
+            }
+
+            if ($request->input('export') === 'excel' || $request->input('export') === '1') {
+                $filename = 'Waiting_List_Upgrade_SNAPSHOT_BULANAN_' . date('Ymd_His') . '.xls';
+                $items = collect();
+                $html = view('custom.upgrade_waiting_list_excel', compact(
+                    'items',
+                    'snapshots',
+                    'tab',
+                    'totalWaiting',
+                    'highPriority',
+                    'completedThisMonth',
+                    'totalCompleted'
+                ))->render();
+
+                return response($html, 200, [
+                    'Content-Type' => 'application/vnd.ms-excel; charset=utf-8',
+                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0',
+                ]);
+            }
+
+            $items = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage);
+
+            return view('custom.upgrade_waiting_list', compact(
+                'items',
+                'snapshots',
+                'tab',
+                'companyId',
+                'locationId',
+                'priority',
+                'search',
+                'perPage',
+                'companies',
+                'locations',
+                'totalWaiting',
+                'highPriority',
+                'completedThisMonth',
+                'totalCompleted',
+                'totalSnapshots'
+            ));
+        }
+
+        $query = DB::table('bm_upgrade_waiting_list as wl')
+            ->join('assets', 'wl.asset_id', '=', 'assets.id')
+            ->leftJoin('models', 'assets.model_id', '=', 'models.id')
+            ->leftJoin('companies', 'assets.company_id', '=', 'companies.id')
+            ->leftJoin('locations', 'assets.location_id', '=', 'locations.id')
+            ->leftJoin('users as assigned_u', function ($join) {
+                $join->on('assets.assigned_to', '=', 'assigned_u.id')
+                     ->where('assets.assigned_type', '=', 'App\\Models\\User');
+            })
+            ->leftJoin('users as added_u', 'wl.added_by', '=', 'added_u.id')
+            ->leftJoin('users as completed_u', 'wl.completed_by', '=', 'completed_u.id')
+            ->where('wl.status', $tab);
+
+        if ($companyId && $companyId !== 'all') {
+            $query->where('assets.company_id', $companyId);
+        }
+        if ($locationId && $locationId !== 'all') {
+            $query->where('assets.location_id', $locationId);
+        }
+        if ($tab === 'waiting' && $priority && $priority !== 'all') {
+            $query->where('wl.priority', $priority);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search, $prefix) {
+                $q->where('assets.asset_tag', 'LIKE', "%{$search}%")
+                  ->orWhere('assets.name', 'LIKE', "%{$search}%")
+                  ->orWhere('wl.cpu_before', 'LIKE', "%{$search}%")
+                  ->orWhere('wl.cpu_after', 'LIKE', "%{$search}%")
+                  ->orWhere('wl.target_upgrade', 'LIKE', "%{$search}%")
+                  ->orWhere('wl.notes', 'LIKE', "%{$search}%")
+                  ->orWhere('companies.name', 'LIKE', "%{$search}%")
+                  ->orWhere(DB::raw("CONCAT(" . $prefix . "assigned_u.first_name, ' ', COALESCE(" . $prefix . "assigned_u.last_name, ''))"), 'LIKE', "%{$search}%");
+            });
+        }
+
+        $selectFields = [
+            'wl.id',
+            'wl.asset_id',
+            'wl.cpu_before',
+            'wl.cpu_after',
+            'wl.ram_before',
+            'wl.ram_after',
+            'wl.priority',
+            'wl.target_upgrade',
+            'wl.notes',
+            'wl.status',
+            'wl.maintenance_id',
+            'wl.completed_at',
+            'wl.created_at',
+            'assets.asset_tag',
+            'assets.name as asset_name',
+            'assets._snipeit_jenis_processor_12 as current_cpu',
+            'assets._snipeit_jenis_ram_5 as current_ram',
+            'assets.deleted_at as asset_deleted_at',
+            'models.name as model_name',
+            'companies.name as company_name',
+            'locations.name as location_name',
+            DB::raw("CONCAT(" . $prefix . "assigned_u.first_name, ' ', COALESCE(" . $prefix . "assigned_u.last_name, '')) as assigned_user"),
+            DB::raw("CONCAT(" . $prefix . "added_u.first_name, ' ', COALESCE(" . $prefix . "added_u.last_name, '')) as added_by_name"),
+            DB::raw("CONCAT(" . $prefix . "completed_u.first_name, ' ', COALESCE(" . $prefix . "completed_u.last_name, '')) as completed_by_name"),
+        ];
+
+        if ($tab === 'waiting') {
+            $query->orderByRaw("FIELD(" . $prefix . "wl.priority, 'high', 'medium', 'low')")
+                  ->orderBy('wl.created_at', 'DESC');
+        } else {
+            $query->orderBy('wl.completed_at', 'DESC');
+        }
+
+        // Export Excel
+        if ($request->input('export') === 'excel' || $request->input('export') === '1') {
+            $filename = 'Waiting_List_Upgrade_' . strtoupper($tab) . '_' . date('Ymd_His') . '.xls';
+            $items = (clone $query)->select($selectFields)->limit(2000)->get();
+            $snapshots = collect();
+
+            $html = view('custom.upgrade_waiting_list_excel', compact(
+                'items',
+                'snapshots',
+                'tab',
+                'totalWaiting',
+                'highPriority',
+                'completedThisMonth',
+                'totalCompleted'
+            ))->render();
+
+            return response($html, 200, [
+                'Content-Type' => 'application/vnd.ms-excel; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ]);
+        }
+
+        $items = $query->select($selectFields)->paginate($perPage)->appends($request->all());
+        $snapshots = collect();
+
+        return view('custom.upgrade_waiting_list', compact(
+            'items',
+            'snapshots',
+            'tab',
+            'companyId',
+            'locationId',
+            'priority',
+            'search',
+            'perPage',
+            'companies',
+            'locations',
+            'totalWaiting',
+            'highPriority',
+            'completedThisMonth',
+            'totalCompleted',
+            'totalSnapshots'
+        ));
+    }
+
+    /**
+     * Tambahkan 1 atau banyak aset ke Waiting List Upgrade
+     */
+    public function addToWaitingList(Request $request)
+    {
+        $assetIds = $request->input('asset_ids', []);
+        if (! is_array($assetIds)) {
+            $assetIds = [$assetIds];
+        }
+        $assetIds = array_values(array_unique(array_filter(array_map('intval', $assetIds))));
+
+        if (empty($assetIds)) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Pilih minimal 1 aset terlebih dahulu.'], 422);
+            }
+            return redirect()->back()->with('error', 'Pilih minimal 1 aset terlebih dahulu.');
+        }
+
+        $existingWaiting = DB::table('bm_upgrade_waiting_list')
+            ->whereIn('asset_id', $assetIds)
+            ->where('status', 'waiting')
+            ->pluck('asset_id')
+            ->toArray();
+
+        $assets = DB::table('assets')
+            ->whereIn('id', $assetIds)
+            ->whereNull('deleted_at')
+            ->get(['id', '_snipeit_jenis_processor_12', '_snipeit_jenis_ram_5']);
+
+        $now = now();
+        $userId = auth()->id() ?? 2;
+        $inserted = 0;
+
+        foreach ($assets as $asset) {
+            if (in_array((int) $asset->id, $existingWaiting, true)) {
+                continue;
+            }
+            DB::table('bm_upgrade_waiting_list')->insert([
+                'asset_id' => $asset->id,
+                'cpu_before' => trim((string) ($asset->_snipeit_jenis_processor_12 ?? '')) ?: '-',
+                'ram_before' => trim((string) ($asset->_snipeit_jenis_ram_5 ?? '')) ?: null,
+                'priority' => in_array($request->input('priority'), ['high', 'medium', 'low']) ? $request->input('priority') : 'medium',
+                'target_upgrade' => trim((string) $request->input('target_upgrade', '')) ?: null,
+                'notes' => trim((string) $request->input('notes', '')) ?: null,
+                'status' => 'waiting',
+                'added_by' => $userId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $inserted++;
+        }
+
+        $msg = $inserted > 0
+            ? "{$inserted} aset berhasil dimasukkan ke Waiting List Upgrade."
+            : 'Seluruh aset yang dipilih sudah berada di dalam Waiting List.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'inserted' => $inserted, 'message' => $msg]);
+        }
+
+        return redirect()->back()->with('success', $msg);
+    }
+
+    /**
+     * Inline update Priority, Target Upgrade, dan Catatan item Waiting List
+     */
+    public function updateWaitingListItem(Request $request, $id)
+    {
+        $row = DB::table('bm_upgrade_waiting_list')->where('id', (int) $id)->first();
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Data tidak ditemukan.'], 404);
+        }
+
+        $priority = in_array($request->input('priority'), ['high', 'medium', 'low']) ? $request->input('priority') : $row->priority;
+        $targetUpgrade = trim((string) $request->input('target_upgrade', ''));
+        $notes = trim((string) $request->input('notes', ''));
+
+        DB::table('bm_upgrade_waiting_list')
+            ->where('id', (int) $id)
+            ->update([
+                'priority' => $priority,
+                'target_upgrade' => $targetUpgrade !== '' ? $targetUpgrade : null,
+                'notes' => $notes !== '' ? $notes : null,
+                'updated_at' => now(),
+            ]);
+
+        return response()->json(['success' => true, 'message' => 'Data Waiting List berhasil diperbarui.']);
+    }
+
+    /**
+     * Keluarkan aset dari Waiting List secara manual (status: cancelled)
+     */
+    public function removeFromWaitingList(Request $request, $id)
+    {
+        $updated = DB::table('bm_upgrade_waiting_list')
+            ->where('id', (int) $id)
+            ->where('status', 'waiting')
+            ->update([
+                'status' => 'cancelled',
+                'updated_at' => now(),
+            ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => (bool) $updated,
+                'message' => $updated ? 'Aset dikeluarkan dari Waiting List.' : 'Item tidak ditemukan atau sudah selesai.',
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Aset dikeluarkan dari Waiting List.');
+    }
+
+    /**
+     * Endpoint POST untuk mengambil snapshot bulanan Waiting List Upgrade (Append-Only)
+     */
+    public function captureUpgradeSnapshot(Request $request)
+    {
+        $month = (string) $request->input('month', date('Y-m'));
+        if (! preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $month = date('Y-m');
+        }
+
+        $label = trim((string) $request->input('snapshot_label', 'Update Progres'));
+        if ($label === '') {
+            $label = 'Update Progres';
+        }
+        $label = mb_substr($label, 0, 100);
+
+        $summary = $this->storeMonthlyUpgradeSnapshot($month, auth()->id() ?? 2, $label);
+
+        return redirect()
+            ->route('hardware.upgrade_waiting_list', ['tab' => 'snapshots'])
+            ->with('success', "Snapshot [{$label}] bulan {$month} tersimpan (tanpa menimpa riwayat sebelumnya): {$summary['completed_count']} selesai dari {$summary['planned_count']} rencana ({$summary['completion_rate']}%).");
+    }
+
+    /**
+     * Simpan snapshot bulanan upgrade ke database (Append-Only Log)
+     */
+    public function storeMonthlyUpgradeSnapshot(string $month, ?int $userId = null, string $label = 'Update Progres'): array
+    {
+        $year = (int) substr($month, 0, 4);
+        $mon = (int) substr($month, 5, 2);
+        $monthStart = \Carbon\Carbon::createFromDate($year, $mon, 1)->startOfMonth()->toDateTimeString();
+        $monthEnd = \Carbon\Carbon::createFromDate($year, $mon, 1)->endOfMonth()->endOfDay()->toDateTimeString();
+
+        $baseJoin = function ($q) {
+            return $q->join('assets', 'wl.asset_id', '=', 'assets.id')
+                ->leftJoin('companies', 'assets.company_id', '=', 'companies.id')
+                ->leftJoin('locations', 'assets.location_id', '=', 'locations.id')
+                ->select([
+                    'wl.asset_id',
+                    'wl.cpu_before',
+                    'wl.cpu_after',
+                    'wl.priority',
+                    'wl.target_upgrade',
+                    'wl.notes',
+                    'wl.status',
+                    'wl.maintenance_id',
+                    'wl.completed_at',
+                    'wl.created_at',
+                    'assets.asset_tag',
+                    'assets.name as asset_name',
+                    'companies.name as company_name',
+                    'locations.name as location_name',
+                ]);
+        };
+
+        $waitingRows = $baseJoin(DB::table('bm_upgrade_waiting_list as wl'))
+            ->where('wl.status', 'waiting')
+            ->where('wl.created_at', '<=', $monthEnd)
+            ->orderBy('wl.created_at', 'ASC')
+            ->get();
+
+        $completedRows = $baseJoin(DB::table('bm_upgrade_waiting_list as wl'))
+            ->where('wl.status', 'completed')
+            ->whereYear('wl.completed_at', $year)
+            ->whereMonth('wl.completed_at', $mon)
+            ->orderBy('wl.completed_at', 'DESC')
+            ->get();
+
+        $waitingCount = $waitingRows->count();
+        $completedCount = $completedRows->count();
+        $plannedCount = $waitingCount + $completedCount;
+        $highPriorityCount = $waitingRows->where('priority', 'high')->count();
+        $completionRate = $plannedCount > 0 ? round(($completedCount / $plannedCount) * 100, 1) : 0.0;
+
+        $carryoverCount = 0;
+        $newAddedCount = 0;
+        $details = [];
+
+        foreach ($completedRows as $r) {
+            $isCarryover = ($r->created_at < $monthStart);
+            if ($isCarryover) {
+                $carryoverCount++;
+            } else {
+                $newAddedCount++;
+            }
+            $details[] = [
+                'result' => 'completed',
+                'origin' => $isCarryover ? 'carryover' : 'new',
+                'asset_id' => $r->asset_id,
+                'asset_tag' => $r->asset_tag,
+                'asset_name' => $r->asset_name,
+                'company_name' => $r->company_name,
+                'location_name' => $r->location_name,
+                'priority' => $r->priority,
+                'cpu_before' => $r->cpu_before,
+                'cpu_after' => $r->cpu_after,
+                'target_upgrade' => $r->target_upgrade,
+                'notes' => $r->notes,
+                'maintenance_id' => $r->maintenance_id,
+                'completed_at' => $r->completed_at,
+            ];
+        }
+        foreach ($waitingRows as $r) {
+            $isCarryover = ($r->created_at < $monthStart);
+            if ($isCarryover) {
+                $carryoverCount++;
+            } else {
+                $newAddedCount++;
+            }
+            $details[] = [
+                'result' => 'waiting',
+                'origin' => $isCarryover ? 'carryover' : 'new',
+                'asset_id' => $r->asset_id,
+                'asset_tag' => $r->asset_tag,
+                'asset_name' => $r->asset_name,
+                'company_name' => $r->company_name,
+                'location_name' => $r->location_name,
+                'priority' => $r->priority,
+                'cpu_before' => $r->cpu_before,
+                'cpu_after' => null,
+                'target_upgrade' => $r->target_upgrade,
+                'notes' => $r->notes,
+                'maintenance_id' => null,
+                'completed_at' => null,
+            ];
+        }
+
+        $now = now();
+        DB::table('bm_upgrade_snapshots')->insert([
+            'snapshot_month' => $month,
+            'snapshot_label' => mb_substr($label, 0, 100),
+            'planned_count' => $plannedCount,
+            'carryover_count' => $carryoverCount,
+            'new_added_count' => $newAddedCount,
+            'waiting_count' => $waitingCount,
+            'completed_count' => $completedCount,
+            'high_priority_count' => $highPriorityCount,
+            'completion_rate' => $completionRate,
+            'details_json' => json_encode($details, JSON_UNESCAPED_UNICODE),
+            'captured_by' => $userId ?? 2,
+            'captured_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return [
+            'snapshot_month' => $month,
+            'snapshot_label' => $label,
+            'planned_count' => $plannedCount,
+            'carryover_count' => $carryoverCount,
+            'new_added_count' => $newAddedCount,
+            'waiting_count' => $waitingCount,
+            'completed_count' => $completedCount,
+            'completion_rate' => $completionRate,
+        ];
+    }
+
+    /**
+     * Hapus snapshot bulanan tertentu
+     */
+    public function deleteUpgradeSnapshot(Request $request, $id)
+    {
+        DB::table('bm_upgrade_snapshots')->where('id', (int) $id)->delete();
+
+        return redirect()
+            ->route('hardware.upgrade_waiting_list', ['tab' => 'snapshots'])
+            ->with('success', 'Snapshot bulanan berhasil dihapus.');
     }
 }

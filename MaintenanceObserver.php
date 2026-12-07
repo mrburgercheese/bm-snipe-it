@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Log;
 
 class MaintenanceObserver
 {
+    public static bool $suppressTelegram = false;
+
     public function updated(Maintenance $maintenance)
     {
         $logAction = new Actionlog;
@@ -69,7 +71,9 @@ class MaintenanceObserver
             $lines[] = "🕒 <b>Waktu</b>   : " . htmlspecialchars($dateStr, ENT_NOQUOTES, 'UTF-8');
             $lines[] = "----------------------------------";
 
-            $this->sendTelegramAsync(implode("\n", $lines));
+            if (! self::$suppressTelegram) {
+                $this->sendTelegramAsync(implode("\n", $lines));
+            }
         } catch (\Exception $e) {
             Log::warning("Telegram maintenance create notify failed: " . $e->getMessage());
         }
@@ -100,7 +104,9 @@ class MaintenanceObserver
             $lines[] = "🕒 <b>Dihapus</b> : " . htmlspecialchars($dateStr, ENT_NOQUOTES, 'UTF-8');
             $lines[] = "----------------------------------";
 
-            $this->sendTelegramAsync(implode("\n", $lines));
+            if (! self::$suppressTelegram) {
+                $this->sendTelegramAsync(implode("\n", $lines));
+            }
         } catch (\Exception $e) {
             Log::warning("Telegram maintenance delete notify failed: " . $e->getMessage());
         }
@@ -125,21 +131,31 @@ class MaintenanceObserver
             return;
         }
 
-        $token  = env("TELEGRAM_BOT_TOKEN", "");
-        $chatId = env("TELEGRAM_CHAT_ID", "");
+        $token    = env("TELEGRAM_BOT_TOKEN", "");
+        $chatId   = env("TELEGRAM_CHAT_ID", "");
+        $threadId = env("TELEGRAM_THREAD_ID", 26);
 
         if (!$token || !$chatId) {
             return;
         }
 
-        $cmd = sprintf(
-            "curl -s --max-time 8 -X POST %s --data-urlencode %s --data-urlencode %s --data-urlencode %s > /dev/null 2>&1 &",
-            escapeshellarg("https://api.telegram.org/bot" . $token . "/sendMessage"),
-            escapeshellarg("chat_id=" . $chatId),
-            escapeshellarg("parse_mode=HTML"),
-            escapeshellarg("text=" . $message)
-        );
+        $args = [
+            "chat_id=" . $chatId,
+            "parse_mode=HTML",
+            "text=" . $message
+        ];
 
-        exec($cmd);
+        if (!empty($threadId)) {
+            $args[] = "message_thread_id=" . $threadId;
+        }
+
+        $cmdParts = ["curl -s --max-time 8 -X POST " . escapeshellarg("https://api.telegram.org/bot" . $token . "/sendMessage")];
+        foreach ($args as $arg) {
+            $cmdParts[] = "--data-urlencode " . escapeshellarg($arg);
+        }
+        $cmdParts[] = "> /dev/null 2>&1 &";
+
+        exec(implode(" ", $cmdParts));
     }
+
 }

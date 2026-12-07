@@ -1,5 +1,106 @@
 # Changelog
 
+## [1.9.62] - 2026-12-07 15:53
+### Penguncian Permanen (*Anti-Overwrite Lock*) Tanda Tangan Digital `F-MSP-98/0`
+- **Backend (`IspEvaluationController.php`)**:
+  - Menambahkan validasi pada `publicSignSubmit()` untuk menolak penimpaan tanda tangan jabatan yang sudah terisi melalui link publik (hanya admin terautentikasi yang dapat mereset TTD lewat menu BMSnipe-IT).
+- **Frontend (`isp_evaluation_public_sign.blade.php`)**:
+  - Menyembunyikan kanvas TTD dan menampilkan banner terkunci jika `?role=...` sudah ditandatangani (atau semua 3 jabatan sudah lengkap), serta menonaktifkan opsi jabatan yang sudah terisi pada link umum.
+
+## [1.9.61] - 2026-12-07 15:50
+### Penambahan Stamp Timestamp & IP Address (`Opsi A`) pada Tanda Tangan Digital `F-MSP-98/0`
+- **Database (`st76_bm_isp_period_signatures`)**:
+  - Menambahkan kolom `unit_head_ip`, `dept_head_ip`, dan `gm_ip` untuk mencatat alamat IP penandatangan.
+- **Controller (`IspEvaluationController.php`)**:
+  - Menambahkan `resolveClientIp()` untuk membaca IP asli klien (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP`, fallback `$request->ip()`) saat melewati BMProxy, menyimpannya saat submit tanda tangan, dan menghapusnya saat TTD di-clear.
+- **Views (`isp_evaluation_print.blade.php`, `isp_evaluation_index.blade.php`, `isp_evaluation_public_sign.blade.php`)**:
+  - Menampilkan stamp mikro **Opsi A** (`dd/mm/yy HH:ii WIB • IP`) di bawah jabatan pada form cetak separo A4 `F-MSP-98/0` serta menyertakan IP pada kartu status tanda tangan di admin & halaman tanda tangan publik.
+
+## [1.9.60] - 2026-12-07 15:40
+### Penataan Alur Persetujuan Halaman Tanda Tangan Publik ISP (`isp_evaluation_public_sign.blade.php`)
+- **Urutan Alami (*Review &rarr; Sign*)**: Memindahkan form kanvas tanda tangan digital ke bagian paling bawah halaman (`#signSection`), sementara bagian atas menampilkan ringkasan KPI (Total ISP, Rata-rata Keseluruhan, Di Bawah Standar), Status 3 Tanda Tangan, serta tombol lompat cepat **`↓ Ke Tanda Tangan`**.
+
+## [1.9.59] - 2026-12-07 15:38
+### Optimasi Mobile HP pada Halaman Tanda Tangan Digital ISP (`isp_evaluation_public_sign.blade.php`)
+- **Responsive Card Layout (`<= 768px`)**: Mengganti tabel 9 kolom dengan daftar kartu ringkasan (*mobile cards*) tanpa *horizontal scroll* di layar HP, dan meletakkan panel **Keterangan Kolom** di atas daftar agar langsung terbaca oleh pimpinan.
+- **Anti-Reset Kanvas di HP**: Memperbaiki `resizeCanvas()` agar perubahan tinggi layar akibat *address bar* / *keyboard* HP tidak menghapus goresan tanda tangan yang sudah dibuat, sekaligus memperbesar area tombol sentuh (`min-height: 44px`).
+
+## [1.9.58] - 2026-12-07 15:37
+### Penambahan Sidebar Keterangan Kolom & Tooltip pada Halaman Tanda Tangan Publik ISP
+- **View (`isp_evaluation_public_sign.blade.php`)**:
+  - Menambahkan sidebar **Keterangan Kolom Penilaian** (`UPTIME`, `BW`, `TS`, `RESP`, `HARGA`) dan **Standar Nilai (1–5)** di sebelah kanan tabel ringkasan (otomatis turun ke bawah pada layar HP), serta tooltip `title` pada masing-masing header kolom.
+
+## [1.9.57] - 2026-12-07 15:34
+### Penambahan Tanda Tangan Digital Shareable Link per Periode pada `Evaluasi ISP (F-MSP-98/0)`
+- **Database (`st76_bm_isp_period_signatures`)**:
+  - Menambahkan tabel `st76_bm_isp_period_signatures` untuk menyimpan `sign_token` rahasia per periode, gambar PNG tanda tangan, nama penandatangan, dan timestamp untuk 3 jabatan (`Unit Head IT`, `Dept. Head IT`, `GM PT BM`).
+- **Controller & Public Routes (`IspEvaluationController.php`, `web.php`)**:
+  - Menambahkan halaman tanda tangan publik tanpa login `GET/POST sign/evaluasi-isp/{token}` (mendukung parameter `?role=unit_head|dept_head|gm`), validasi header PNG + penyimpanan ke `public/uploads/isp_signatures/`, serta tombol admin `resetSignToken` dan `clearRoleSignature`.
+- **Views (`isp_evaluation_public_sign.blade.php`, `isp_evaluation_index.blade.php`, `isp_evaluation_print.blade.php`)**:
+  - Membangun halaman kanvas HTML5 *touch/mouse-friendly* beserta ringkasan seluruh evaluasi ISP periode terkait.
+  - Menambahkan panel status TTD + tombol 1-klik **Copy Link** per jabatan di halaman admin dan otomatis menyematkan gambar tanda tangan digital beserta nama penandatangan di form cetak `F-MSP-98/0`.
+
+## [1.9.56] - 2026-12-07 15:22
+### Redesign Print `F-MSP-98/0` Ukuran Separo A4 + Filter `All Periode` & Kolom Periode
+- **Template Cetak (`isp_evaluation_print.blade.php`)**:
+  - Mendesain ulang form cetak mengikuti referensi resmi PT Bestari Mulia (border luar dotted, logo perusahaan di kiri atas, font ringkas `8pt–8.5pt`, format tanggal `d-M-y`, kotak kesimpulan 2-baris rata tengah, serta blok *Standard penilaian* dan tanda tangan `Unit Head IT`, `Dept. Head IT`, `GM PT BM`).
+  - Menambahkan mode layout **2 Form / Lembar A4** (separo A4 per form) dan tombol toggle **1 Form / Halaman (Separo A4)** di toolbar cetak.
+- **Controller & View (`IspEvaluationController.php`, `isp_evaluation_index.blade.php`)**:
+  - Menambahkan opsi **`-- All Periode --`** (`period=all`) pada filter Periode serta **kolom Periode** dan keterangan periode di bawah deskripsi ISP pada tab *Menunggu Evaluasi* dan *Sudah Dievaluasi*.
+  - Memperbaiki *null-safety* `uptime_pct` saat field opsional tidak dikirim pada `store()`.
+
+## [1.9.55] - 2026-12-07 15:12
+### Penyesuaian Awal Periode Evaluasi ISP Mulai Tahun `2026`
+- **Controller (`IspEvaluationController.php`)**:
+  - Mengubah `buildPeriodOptions()` agar daftar periode evaluasi ISP dimulai dari tahun **2026** (`Jan - Jun 2026` / `2026-S1` dan `Jul - Des 2026` / `2026-S2`) hingga semester berjalan, tanpa menampilkan periode tahun 2025.
+
+## [1.9.54] - 2026-12-07 15:07
+### Penambahan Modul `Evaluasi ISP (F-MSP-98/0)` Terintegrasi Licenses Kategori `INTERNET`
+- **Database (`st76_bm_isp_evaluations`)**:
+  - Menambahkan tabel `st76_bm_isp_evaluations` dengan indeks unik `(license_id, period_code)` untuk menyimpan hasil evaluasi semesteran per kontrak ISP (`Jan - Jun` / `Jul - Des`).
+- **Controller & Routes (`IspEvaluationController.php`, `web.php`)**:
+  - Menarik daftar kontrak ISP secara otomatis dari `st76_licenses` (`category_id = 51` / `INTERNET`).
+  - Kontrak ISP yang belum dievaluasi pada periode terpilih otomatis tampil di tab **Menunggu Evaluasi (Review)**, lalu langsung berpindah ke tab **Sudah Dievaluasi** setelah direspon.
+  - Menambahkan fitur hitung otomatis Total (`/25`) & Rata-rata (peringatan jika `< 3.0`), `% Uptime Aktual` opsional, serta **Print Satuan** & **Print Massal Periode** (`analisa/evaluasi-isp/*`).
+- **Views & Sidebar (`isp_evaluation_index.blade.php`, `isp_evaluation_print.blade.php`, `default.blade.php`)**:
+  - Menambahkan sub-menu **Evaluasi ISP (F-MSP-98/0)** di bawah **Audit & Pemeliharaan** lengkap dengan badge jumlah link ISP yang belum dinilai pada semester aktif, serta template cetak A4 resmi `F-MSP-98/0` lengkap dengan blok tanda tangan `Unit Head IT`, `Dept. Head IT`, dan `GM PT BM`.
+
+## [1.9.53] - 2026-12-07 15:01
+### Upgrade Snapshot Bulanan ke Standar IT Hardware & ISO 9001:2015 (Append-Only, Carry-Over & Auto-Closing)
+- **Database (`st76_bm_upgrade_snapshots`)**:
+  - Menghapus constraint unik `snapshot_month` (diubah ke index reguler) dan menambahkan kolom `snapshot_label`, `carryover_count`, serta `new_added_count` agar setiap pengambilan snapshot bersifat *append-only* (tidak menimpa riwayat sebelumnya).
+- **Controller & Artisan (`HardwareAnalisaController.php`, `BmUpgradeSnapshot.php`)**:
+  - Menambahkan pilihan **Label Sesi** (`Rencana Awal`, `Update Progres`, `Closing Akhir Bulan`), pemisahan sumber antrean **Carry-Over vs Baru**, serta kalkulasi **Delta Progres** dibanding snapshot tepat sebelumnya.
+  - Menambahkan parameter `--label` pada `php artisan bm:upgrade-snapshot` dan memasang cron otomatis akhir bulan (`50 23 28-31 * *`, eksekusi khusus tanggal terakhir tiap bulan pukul `23:50 WIB`) pada user `bmsnipeit`.
+- **View & Export (`upgrade_waiting_list.blade.php`, `upgrade_waiting_list_excel.blade.php`)**:
+  - Menampilkan badge **Label Sesi**, breakdown `CO` vs `Baru`, badge **Delta** (`+` / `-`), serta kolom sumber (`Carry-Over` / `Baru`) di rincian aset & Excel export.
+
+## [1.9.52] - 2026-12-07 14:54
+### Penambahan `Snapshot Bulanan` Waiting List Upgrade Processor
+- **Database (`st76_bm_upgrade_snapshots`)**:
+  - Menambahkan tabel `st76_bm_upgrade_snapshots` untuk merekam rekap bulanan (`snapshot_month`, `planned_count`, `waiting_count`, `completed_count`, `high_priority_count`, `completion_rate`, `details_json`, `captured_by`, `captured_at`).
+- **Controller, Routes & Artisan (`HardwareAnalisaController.php`, `web.php`, `BmUpgradeSnapshot.php`)**:
+  - Menambahkan `captureUpgradeSnapshot`, `storeMonthlyUpgradeSnapshot`, dan `deleteUpgradeSnapshot` pada rute `analisa/upgrade-waiting-list/snapshot` serta Artisan command `php artisan bm:upgrade-snapshot {--month=YYYY-MM}`.
+- **View & Export (`upgrade_waiting_list.blade.php`, `upgrade_waiting_list_excel.blade.php`)**:
+  - Menambahkan tab **Snapshot Bulanan**, pemilih bulan + tombol **Ambil Snapshot**, progress bar capaian (`%`), rincian per unit (*collapsible*), dan **Export Excel** khusus snapshot bulanan.
+
+## [1.9.51] - 2026-12-07 14:51
+### Perbaikan UI `Waiting List Upgrade` (`upgrade_waiting_list.blade.php`)
+- **Auto-Expanding Textarea (`wl-inline-textarea`)**: Mengubah input satu baris pada kolom **Target Upgrade** dan **Catatan** menjadi `<textarea>` dinamis yang otomatis menyesuaikan tinggi sesuai panjang teks saat halaman dimuat maupun saat diketik, sehingga catatan panjang terbaca utuh.
+- **Ikon KPI Card**: Memperbaiki ikon FontAwesome pada 3 kartu KPI (*Waiting List Aktif*, *Selesai Bulan Ini*, *Total Riwayat Selesai*) menggunakan kelas ikon yang kompatibel (`fa-hourglass-half`, `fa-calendar`, `fa-check-circle`).
+
+## [1.9.50] - 2026-12-07 14:32
+### Penambahan Fitur `Waiting List Upgrade Processor` & Auto-Maintenance Report
+- **Database (`st76_bm_upgrade_waiting_list`)**:
+  - Menambahkan tabel `st76_bm_upgrade_waiting_list` untuk melacak antrean aset upgrade CPU (`cpu_before`, `cpu_after`, `ram_before`, `ram_after`, `priority`, `target_upgrade`, `notes`, `status`, `maintenance_id`).
+- **Controller & Routes (`HardwareAnalisaController.php`, `web.php`)**:
+  - Menambahkan `upgradeWaitingList`, `addToWaitingList`, `updateWaitingListItem`, dan `removeFromWaitingList` pada rute `/analisa/upgrade-waiting-list`.
+  - Menambahkan dukungan *bulk checklist* dari halaman **Analisa Hardware** (`hardware_analysis.blade.php`) dan **Export Excel** (`upgrade_waiting_list_excel.blade.php`).
+- **Observer (`AssetObserver.php`, `MaintenanceObserver.php`)**:
+  - Otomatis mengeluarkan aset dari Waiting List (`status = completed`) dan menerbitkan **Maintenance Report** (`supplier_id = 2`, tipe `Upgrade`, `UPGRADE HARDWARE - UPGRADE PROCESSOR`) saat `_snipeit_jenis_processor_12` diubah ke CPU non-Pentium/Celeron/Atom (tanpa memicu notifikasi Telegram otomatis).
+- **UI & Sidebar (`default.blade.php`, `upgrade_waiting_list.blade.php`)**:
+  - Menambahkan sub-menu **Waiting List Upgrade** di bawah **Audit & Pemeliharaan** lengkap dengan badge jumlah antrean aktif serta tab *Waiting List Aktif* & *Riwayat Selesai*.
+
 ## [1.9.49] - 2026-12-03 16:40
 ### Penambahan Monthly Snapshot Akhir Bulan (Traceability Audit ISO 9001:2015)
 - **Artisan Command (`BmAssetSnapshot.php`)**:

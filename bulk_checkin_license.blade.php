@@ -82,7 +82,7 @@ Bulk Check-in Akses CCTV
                                                 <td class="license-name">{{ $seat->license->name ?? '' }}</td>
                                                 <td class="license-serial"><code>{{ $seat->license->serial ?? '' }}</code></td>
                                                 <td class="user-name">
-                                                    <strong>{{ $seat->user->present()->fullName ?? '' }}</strong> 
+                                                    <strong>{{ $seat->user ? ($seat->user->display_name ?: trim($seat->user->first_name . ' ' . $seat->user->last_name)) : '' }}</strong> 
                                                     ({{ $seat->user->username ?? '' }})
                                                 </td>
                                                 <td>{{ $seat->updated_at ? $seat->updated_at->format('Y-m-d H:i:s') : '-' }}</td>

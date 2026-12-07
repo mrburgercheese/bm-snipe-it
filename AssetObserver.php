@@ -4,8 +4,11 @@ namespace App\Observers;
 
 use App\Models\Actionlog;
 use App\Models\Asset;
+use App\Models\Maintenance;
 use App\Models\Setting;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AssetObserver
 {
@@ -65,9 +68,95 @@ class AssetObserver
             $logAction->logaction('update');
         }
 
+        // Auto-complete Upgrade Waiting List & create Maintenance Report when CPU is upgraded
+        $this->handleUpgradeWaitingList($asset);
+
         // Sync CCTV license if name or asset_tag changed
         $originalTag = $asset->getRawOriginal('asset_tag');
         $this->syncCctvLicense($asset, $originalTag);
+    }
+
+    /**
+     * Handle automatic exit from Waiting List Upgrade and auto-create Maintenance Report
+     * when _snipeit_jenis_processor_12 is updated to a non-legacy CPU.
+     */
+    protected function handleUpgradeWaitingList(Asset $asset): void
+    {
+        try {
+            $newCpu = trim((string) ($asset->_snipeit_jenis_processor_12 ?? ''));
+            $oldCpuAttr = trim((string) ($asset->getRawOriginal('_snipeit_jenis_processor_12') ?? ''));
+
+            if ($newCpu === '' || $newCpu === $oldCpuAttr) {
+                return;
+            }
+
+            // Guard: jika processor baru masih tergolong Pentium / Celeron / Atom, tetap di Waiting List
+            if (
+                stripos($newCpu, 'Pentium') !== false ||
+                stripos($newCpu, 'Celeron') !== false ||
+                stripos($newCpu, 'Atom') !== false
+            ) {
+                return;
+            }
+
+            $waiting = DB::table('bm_upgrade_waiting_list')
+                ->where('asset_id', $asset->id)
+                ->where('status', 'waiting')
+                ->first();
+
+            if (! $waiting) {
+                return;
+            }
+
+            $cpuBefore = trim((string) $waiting->cpu_before) !== '' ? trim((string) $waiting->cpu_before) : ($oldCpuAttr !== '' ? $oldCpuAttr : '-');
+            $oldRam = trim((string) ($waiting->ram_before ?? $asset->getRawOriginal('_snipeit_jenis_ram_5') ?? ''));
+            $newRam = trim((string) ($asset->_snipeit_jenis_ram_5 ?? ''));
+            $ramChanged = ($newRam !== '' && $newRam !== $oldRam);
+
+            $notesLines = [
+                'Upgrade otomatis dari Waiting List Upgrade:',
+                "- Processor: {$cpuBefore} -> {$newCpu}",
+            ];
+            if ($ramChanged) {
+                $oldRamDisplay = $oldRam !== '' ? $oldRam : '-';
+                $notesLines[] = "- RAM: {$oldRamDisplay} -> {$newRam}";
+            }
+
+            $userId = auth()->id() ?? 2;
+            $today = date('Y-m-d');
+
+            MaintenanceObserver::$suppressTelegram = true;
+            try {
+                $maintenance = new Maintenance();
+                $maintenance->asset_id = $asset->id;
+                $maintenance->supplier_id = 2; // INTERN - PT BESTARI MULIA
+                $maintenance->asset_maintenance_type = 'Upgrade';
+                $maintenance->name = 'UPGRADE HARDWARE - UPGRADE PROCESSOR';
+                $maintenance->is_warranty = 0;
+                $maintenance->start_date = $today;
+                $maintenance->completion_date = $today;
+                $maintenance->cost = 0;
+                $maintenance->notes = implode("\n", $notesLines);
+                $maintenance->created_by = $userId;
+                $maintenance->save();
+            } finally {
+                MaintenanceObserver::$suppressTelegram = false;
+            }
+
+            DB::table('bm_upgrade_waiting_list')
+                ->where('id', $waiting->id)
+                ->update([
+                    'status' => 'completed',
+                    'cpu_after' => $newCpu,
+                    'ram_after' => $ramChanged ? $newRam : null,
+                    'maintenance_id' => $maintenance->id,
+                    'completed_by' => $userId,
+                    'completed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+        } catch (\Throwable $e) {
+            Log::warning('handleUpgradeWaitingList failed for asset #' . $asset->id . ': ' . $e->getMessage());
+        }
     }
 
     /**

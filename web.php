@@ -1754,6 +1754,10 @@ Route::get('/track-cepat/search', function (Illuminate\Http\Request $request) {
 })->name('custom.track_cepat.search');
 
 
+// Public Tokenized Digital Signature Route for Evaluasi ISP (F-MSP-98/0)
+Route::get('sign/evaluasi-isp/{token}', [\App\Http\Controllers\IspEvaluationController::class, 'publicSignForm'])->name('isp.evaluation.public_sign');
+Route::post('sign/evaluasi-isp/{token}', [\App\Http\Controllers\IspEvaluationController::class, 'publicSignSubmit'])->name('isp.evaluation.public_sign.submit');
+
 // Custom Component Stock & Mutation Routes
 Route::middleware(['auth'])->group(function () {
     Route::get('components/stock-summary', [\App\Http\Controllers\HardwareAnalisaController::class, 'componentStockSummary'])->name('components.stock_summary');
@@ -1768,6 +1772,21 @@ Route::middleware(['auth'])->group(function () {
     Route::get('custom/assets-mutation-report', [\App\Http\Controllers\HardwareAnalisaController::class, 'assetMutationReport'])->name('custom.assets_mutation_report');
     Route::get('analisa/hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('hardware.analisa.index');
     Route::get('custom/analisa-hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('custom.hardware_analisa');
+    Route::get('analisa/upgrade-waiting-list', [\App\Http\Controllers\HardwareAnalisaController::class, 'upgradeWaitingList'])->name('hardware.upgrade_waiting_list');
+    Route::post('analisa/upgrade-waiting-list/add', [\App\Http\Controllers\HardwareAnalisaController::class, 'addToWaitingList'])->name('hardware.upgrade_waiting_list.add');
+    Route::post('analisa/upgrade-waiting-list/{id}/update', [\App\Http\Controllers\HardwareAnalisaController::class, 'updateWaitingListItem'])->name('hardware.upgrade_waiting_list.update');
+    Route::post('analisa/upgrade-waiting-list/{id}/remove', [\App\Http\Controllers\HardwareAnalisaController::class, 'removeFromWaitingList'])->name('hardware.upgrade_waiting_list.remove');
+    Route::post('analisa/upgrade-waiting-list/snapshot', [\App\Http\Controllers\HardwareAnalisaController::class, 'captureUpgradeSnapshot'])->name('hardware.upgrade_waiting_list.snapshot');
+    Route::post('analisa/upgrade-waiting-list/snapshot/{id}/delete', [\App\Http\Controllers\HardwareAnalisaController::class, 'deleteUpgradeSnapshot'])->name('hardware.upgrade_waiting_list.snapshot.delete');
+
+    // Modul Custom: Form Evaluasi Penyedia Eksternal Jasa (ISP) F-MSP-98/0
+    Route::get('analisa/evaluasi-isp', [\App\Http\Controllers\IspEvaluationController::class, 'index'])->name('isp.evaluation.index');
+    Route::post('analisa/evaluasi-isp/store', [\App\Http\Controllers\IspEvaluationController::class, 'store'])->name('isp.evaluation.store');
+    Route::get('analisa/evaluasi-isp/print-all', [\App\Http\Controllers\IspEvaluationController::class, 'printPeriod'])->name('isp.evaluation.print_all');
+    Route::get('analisa/evaluasi-isp/{id}/print', [\App\Http\Controllers\IspEvaluationController::class, 'printSingle'])->name('isp.evaluation.print');
+    Route::post('analisa/evaluasi-isp/{id}/delete', [\App\Http\Controllers\IspEvaluationController::class, 'destroy'])->name('isp.evaluation.delete');
+    Route::post('analisa/evaluasi-isp/signature/reset-token', [\App\Http\Controllers\IspEvaluationController::class, 'resetSignToken'])->name('isp.evaluation.reset_token');
+    Route::post('analisa/evaluasi-isp/signature/clear', [\App\Http\Controllers\IspEvaluationController::class, 'clearRoleSignature'])->name('isp.evaluation.clear_signature');
     Route::get('custom/reports-by-category', [\App\Http\Controllers\CategoryReportController::class, 'index'])->name('custom.reports_by_category');
     Route::get('custom/bm-asset-report', [\App\Http\Controllers\BmAssetReportController::class, 'index'])->name('custom.bm_asset_report');
     Route::get('custom/bm-asset-report/print', [\App\Http\Controllers\BmAssetReportController::class, 'printPresentation'])->name('custom.bm_asset_report.print');
