@@ -1811,6 +1811,22 @@ Route::middleware(['auth'])->group(function () {
     Route::post('cleaning/reset/{id}', [\App\Http\Controllers\RackCleaningController::class, 'resetRealisasi'])->name('custom.cleaning.reset');
     Route::get('cleaning/print', [\App\Http\Controllers\RackCleaningController::class, 'printReport'])->name('custom.cleaning.print');
 
+    // Modul Custom: Agenda Tahunan Cleaning Hardware (CCTV, Komputer, Printer, Server) + OKR & HESK ITSM
+    Route::get('cleaning-tahunan', [\App\Http\Controllers\AnnualCleaningController::class, 'index'])->name('custom.annual_cleaning.index');
+    Route::get('cleaning-tahunan/picker-assets', [\App\Http\Controllers\AnnualCleaningController::class, 'pickerAssets'])->name('custom.annual_cleaning.picker_assets');
+    Route::post('cleaning-tahunan/preview-generate', [\App\Http\Controllers\AnnualCleaningController::class, 'previewGenerate'])->name('custom.annual_cleaning.preview_generate');
+    Route::post('cleaning-tahunan/generate', [\App\Http\Controllers\AnnualCleaningController::class, 'generate'])->name('custom.annual_cleaning.generate');
+    Route::post('cleaning-tahunan/create-ticket/{id}', [\App\Http\Controllers\AnnualCleaningController::class, 'createSingleTicket'])->name('custom.annual_cleaning.create_ticket');
+    Route::post('cleaning-tahunan/realisasi/{id}', [\App\Http\Controllers\AnnualCleaningController::class, 'storeRealisasi'])->name('custom.annual_cleaning.realisasi');
+    Route::post('cleaning-tahunan/sync-hesk', [\App\Http\Controllers\AnnualCleaningController::class, 'syncHeskStatuses'])->name('custom.annual_cleaning.sync_hesk');
+    Route::post('cleaning-tahunan/reschedule/{id}', [\App\Http\Controllers\AnnualCleaningController::class, 'rescheduleQuarter'])->name('custom.annual_cleaning.reschedule');
+    Route::post('cleaning-tahunan/reset/{id}', [\App\Http\Controllers\AnnualCleaningController::class, 'resetRealisasi'])->name('custom.annual_cleaning.reset');
+    Route::post('cleaning-tahunan/delete/{id}', [\App\Http\Controllers\AnnualCleaningController::class, 'destroy'])->name('custom.annual_cleaning.destroy');
+    Route::post('cleaning-tahunan/settings', [\App\Http\Controllers\AnnualCleaningController::class, 'updateSettings'])->name('custom.annual_cleaning.settings');
+    Route::get('cleaning-tahunan/report', [\App\Http\Controllers\AnnualCleaningController::class, 'printReport'])->name('custom.annual_cleaning.report');
+    Route::get('cleaning-tahunan/export', [\App\Http\Controllers\AnnualCleaningController::class, 'exportExcel'])->name('custom.annual_cleaning.export');
+    Route::get('cleaning-tahunan/logs', [\App\Http\Controllers\AnnualCleaningController::class, 'actionLogs'])->name('custom.annual_cleaning.logs');
+
     // FAB Quick Lookup & Check-in Repair / Relocation
     Route::get('/custom/lookup-asset', function(Illuminate\Http\Request $request) {
         $q = trim($request->input('query', ''));

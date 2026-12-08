@@ -1448,10 +1448,34 @@
                                             @endif
                                         </a>
                                     </li>
-                                    <li{!! (request()->is(['*cleaning*']) ? ' class="active"' : '') !!}>
+                                    <li{!! (request()->routeIs(['custom.cleaning.*']) ? ' class="active"' : '') !!}>
                                         <a href="{{ route('custom.cleaning.index') }}">
                                             <i class="fa fa-server text-teal fa-fw"></i>
                                             <span>Cleaning Panel & Rack</span>
+                                        </a>
+                                    </li>
+                                    <li{!! (request()->routeIs(['custom.annual_cleaning.*']) ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('custom.annual_cleaning.index') }}">
+                                            <i class="fas fa-broom text-green fa-fw"></i>
+                                            <span>Cleaning Tahunan (OKR)</span>
+                                            @php
+                                                $acPendingMenuCount = 0;
+                                                try {
+                                                    if (\Illuminate\Support\Facades\Schema::hasTable('bm_annual_cleanings')) {
+                                                        $acPendingMenuCount = \Illuminate\Support\Facades\DB::table('bm_annual_cleanings')
+                                                            ->where('tahun', (int) date('Y'))
+                                                            ->where('status', 'pending')
+                                                            ->count();
+                                                    }
+                                                } catch (\Throwable $e) {
+                                                    $acPendingMenuCount = 0;
+                                                }
+                                            @endphp
+                                            @if($acPendingMenuCount > 0)
+                                                <span class="pull-right-container">
+                                                    <span class="label label-info pull-right">{{ $acPendingMenuCount }}</span>
+                                                </span>
+                                            @endif
                                         </a>
                                     </li>
                                     <li{!! (request()->routeIs(['analisa.fpb_maintenance.*']) ? ' class="active"' : '') !!}>

@@ -1,5 +1,87 @@
 # Changelog
 
+## [1.9.81] - 2026-12-08 09:42
+### Penyelarasan Ketebalan Font, Shadow & Kontras CSS (`Layout Ringkas + Visual Solid`)
+- **View ([annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Memulihkan ketebalan tipografi (`700/800` pada angka OKR, judul kartu, header tabel, tag aset, kuartal, dan status pill), shadow lembut kartu OKR & tabel, serta kontras warna badge/border sambil mempertahankan tata letak ringkas, tab kelompok terintegrasi, dropdown putih+hover biru, kartu OKR lulus hijau lembut, dan pagination.
+
+## [1.9.80] - 2026-12-08 09:41
+### Override CSS `<li>` Dropdown `Laporan & Alat` (Putih Bersih + Hover Biru)
+- **View ([annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Menetapkan `background-color: #ffffff !important` secara eksplisit pada elemen `<li>` maupun `<a>` di dalam `ul.dropdown-menu.ac-tools-dropdown` (menghilangkan sisa background coklat bawaan skin Snipe-IT pada item kedua ke bawah) serta efek hover biru lembut (`#eff6ff` / teks `#1d4ed8` di Light Mode dan `#1e3a8a` / `#93c5fd` di Dark Mode).
+
+## [1.9.79] - 2026-12-08 09:40
+### Penambahan Warna Hijau Lembut (`.is-passed`) pada Kartu OKR Lulus
+- **View ([annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Menambahkan gaya `.ac-okr-card.is-passed` berwarna hijau lembut (`#f0fdf4` / border `#bbf7d0` / progress bar `#16a34a` di Light Mode dan tint hijau transparan di Dark Mode) pada setiap kartu kuartal maupun ringkasan yang sudah mencapai target OKR.
+
+## [1.9.78] - 2026-12-08 09:38
+### Perbaikan CSS Dropdown `Laporan & Alat` (Override Skin Bawaan Snipe-IT)
+- **View ([annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Menambahkan class `.ac-tools-dropdown` dengan override eksplisit `#ffffff` (Light Mode) dan `#1e293b` (Dark Mode) beserta warna teks & ikon agar tidak tertimpa background coklat bawaan `.content-header .dropdown-menu` Snipe-IT.
+
+## [1.9.77] - 2026-12-08 09:36
+### Perampingan UI Dashboard Minimalis, Tab Kelompok Terintegrasi & Pagination (`25/50/100`)
+- **Controller ([AnnualCleaningController.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/AnnualCleaningController.php))**:
+  - Memisahkan query builder `query` dari `buildFilteredQuery()` agar `index()` mendukung pagination (`25 / 50 / 100` baris, default `25`) sementara scorecard OKR, `printReport()`, dan `exportExcel()` tetap memproses seluruh baris hasil filter secara penuh.
+- **View ([annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Menyederhanakan header menjadi 1 tombol utama (**`+ Generate Jadwal`**) + dropdown **`Laporan & Alat`** (*Cetak Laporan A4*, *Export Excel*, *Sync Status HESK*, *View Log*, *Pengaturan OKR*).
+  - Merampingkan kartu OKR (flat border tipis, font semibold, tanpa shadow berat), menggabungkan 4 kotak kelompok menjadi tab teks bersih di atas tabel (`.ac-group-tabs`), meringkas Filter Bar jadi 1 baris + tombol toggle **`Lanjutan`**, melembutkan warna/tipografi tabel, serta menambahkan footer pagination.
+
+## [1.9.76] - 2026-12-08 09:32
+### Penanda Tangan & Footer Dinamis Laporan Cetak A4 + Normalisasi Data Pelaksana Bot/API
+- **Data Cleaning (`st76_bm_annual_cleanings`)**:
+  - Menormalisasi `10` baris `Lexa-ZF (Moh Zulham Fahmi)` menjadi `Moh Zulham Fahmi` (`staf_id = 1991`) dan `1` baris `Lexa AI Assistant` (`PBM-SBY-GDT-L01-NVR-155.001`) menjadi `Bakhtiyar Sierad` (`staf_id = 2`) sehingga `remaining_lexa = 0`.
+- **Controller & Views ([AnnualCleaningController.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/AnnualCleaningController.php), [annual_cleaning_report.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_report.blade.php), [annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Menambahkan filter anti-akun bot (`isBotStaffName`) & pemilihan pelaksana dominan di `printReport()`, dukungan konfigurasi **Default Penanda Tangan Laporan (3 Kolom)** di modal **Pengaturan OKR**, serta panel interaktif **Atur Penanda Tangan & Footer** di toolbar pratinjau cetak A4 (live edit Nama & Jabatan sebelum Print/PDF, tersembunyi saat dicetak) dan footer resmi pencetak.
+
+## [1.9.75] - 2026-12-08 09:29
+### Sinkronisasi Dinamis Kartu Atas & Strip Kelompok Hardware Sesuai Filter Aktif
+- **Controller & View ([AnnualCleaningController.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/AnnualCleaningController.php), [annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Memperbarui `computeOkrScorecard()` agar kartu `Q1`–`Q4` ikut menyesuaikan filter konteks (Kelompok, PT, Lokasi), kartu ke-5 otomatis menampilkan **Hasil Filter Aktif** (plus catatan pembanding total 1 tahun) saat filter aktif, dan 4 pill kelompok (`CCTV`, `Komputer`, `Printer & Scanner`, `Server & NVR`) dihitung langsung dari baris hasil filter serta dapat diklik sebagai quick-filter.
+
+## [1.9.74] - 2026-12-08 09:26
+### Migrasi 168 Data Cleaning 2026 dari BMKB & Dukungan Riwayat Aset Terarsip
+- **Controller & View ([AnnualCleaningController.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/AnnualCleaningController.php), [annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Memperbarui `buildFilteredQuery()` dan `computeOkrScorecard()` agar riwayat cleaning aset yang sudah di-soft-delete (`deleted_at != NULL`) tetap tampil utuh dengan badge `Arsip/Deleted`, sementara `pickerAssets()` tetap hanya menawarkan aset aktif.
+  - Memperluas query `actionLogs()` (`GET cleaning-tahunan/logs`) agar turut membaca seluruh log `Maintenance` historis tahun `2026` yang tertaut via `maintenance_id` di `st76_bm_annual_cleanings`.
+- **Migrasi Data (`bmkb_wp_2tqty.bmui_bm_maintenance_agenda` &rarr; `st76_bm_annual_cleanings`)**:
+  - Menyalin dan memetakan seluruh **168 baris** data agenda cleaning 2026 (`164` selesai, `4` pending) dengan `0` data tidak cocok, menautkan **163** record `Maintenance` Snipe-IT eksisting dan **90** tiket HESK (`86` Resolved, `4` In Progress).
+
+## [1.9.73] - 2026-12-08 09:21
+### Integrasi Penuh Native `action_logs` Snipe-IT & Tombol `View Log` (Zero Double-Log)
+- **Controller & Routes ([AnnualCleaningController.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/AnnualCleaningController.php), [web.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/web.php))**:
+  - Menambahkan `recordSnipeitActionLog()` yang mencatat aktivitas penjadwalan, pembuatan tiket HESK, perubahan kuartal, reset, dan hapus jadwal langsung ke tabel native `st76_action_logs` Snipe-IT (`action_source = 'annual_cleaning'`), melengkapi log `Maintenance` yang sudah otomatis dicatat `MaintenanceObserver`.
+  - Menambahkan endpoint `GET cleaning-tahunan/logs` (`actionLogs`) yang membaca tunggal dari `st76_action_logs` tanpa membuat tabel log terpisah.
+- **View ([annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Menambahkan tombol **`View Log`** di header dan modal `#cleaningLogsModal` lengkap dengan filter tahun serta pencarian aset/catatan/pelaku.
+
+## [1.9.72] - 2026-12-08 09:19
+### Dukungan Tahun Agenda Dinamis (`date('Y') - 1` s/d `date('Y') + 5` & Bebas hingga `2099+`)
+- **Controller & View ([AnnualCleaningController.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/AnnualCleaningController.php), [annual_cleaning_index.blade.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/annual_cleaning_index.blade.php))**:
+  - Menghapus batas statis `2024–2035` menjadi rentang dinamis `2020` s/d `max(2099, date('Y') + 20)`.
+  - Dropdown filter **Tahun Agenda** otomatis menampilkan `date('Y') - 1` hingga `date('Y') + 5` (saat ini `2025`–`2031`, otomatis bergeser mengikuti tahun kalender) ditambah seluruh tahun historis/mendatang yang tercatat di database.
+
+## [1.9.71] - 2026-12-08 09:18
+### Hardening Cache Permission & Verifikasi Menyeluruh Fitur `Cleaning Tahunan`
+- **Controller ([AnnualCleaningController.php](file:///j:/AI-BM-Workspace/Ai-Project/WP_bmsnipeit/AnnualCleaningController.php))**:
+  - Membungkus `Cache::remember('bm_annual_clean_hesk_meta_v1', ...)` dengan blok `try/catch` fallback sehingga jika terjadi kendala izin file cache di `storage/framework/cache`, filter tahun maupun halaman utama tidak memicu HTTP 500.
+- **Deployment Script ([deploy_bmsnipeit.py](file:///j:/AI-BM-Workspace/scripts/deployment/deploy_bmsnipeit.py))**:
+  - Menjalankan `php artisan optimize:clear` sebagai user `bmsnipeit` (`su -s /bin/bash bmsnipeit`) dan memastikan `chown -R bmsnipeit:bmsnipeit storage bootstrap/cache` agar file cache tidak pernah dimiliki `root`.
+
+## [1.9.70] - 2026-12-08 09:15
+### Modul Agenda Tahunan Cleaning Hardware (`CCTV`, `Komputer`, `Printer`, `Server`) + OKR Kuartal & Integrasi HESK ITSM
+- **Service Integrasi ITSM (`BmHeskTicketingService.php`)**:
+  - Menambahkan koneksi langsung ke database HESK (`helpdesk` via `.env` `HESK_DB_*`), pembacaan dinamis `hesk_categories`, `hesk_custom_fields` (`use = '1'`), dan `hesk_users`.
+  - Memetakan otomatis seluruh field aktif ITSM (`custom1` Departemen, `custom2` PT, `custom3` `HARDWARE`, `custom4` Ext/Phone, `custom5` Cabang, `custom6` IP Perangkat, `custom7` Subkategori Hardware) saat pembuatan tiket (`trackid` Base32 `XXX-XXX-XXXX`, `due_date`, `message_html`, `history`).
+  - Menyediakan fungsi `replyAndResolveTicket()` (insert `hesk_replies`, update `hesk_tickets.status = 3`, `closedat`, `closedby`, `firstreply`, counter replies, dan log `history` native sesuai Rule 40) serta `fetchTicketStatuses()` (read-only anti infinite loop).
+- **Database & Controller (`AnnualCleaningController.php`, `web.php`, `default.blade.php`)**:
+  - Membuat tabel mandiri `st76_bm_annual_cleanings` (`UNIQUE KEY (tahun, asset_id)`) dan `st76_bm_annual_cleaning_settings` (target % OKR & mapping kategori).
+  - Menambahkan 13 rute `/cleaning-tahunan*` beserta submenu **Cleaning Tahunan (OKR)** di sidebar **Audit & Pemeliharaan**.
+  - Membangun Device Picker berfilter (CCTV, Komputer, Printer/Scanner, Server/NVR + PT/Lokasi/Status), Preview Konfirmasi Batch sebelum insert tiket HESK, locking `Cache::lock()` + guard idempotency (`hesk_trackid`, `hesk_reply_id`, `maintenance_id`), sinkronisasi otomatis ke native `Maintenance` Snipe-IT (`supplier_id = 2`, Rule 23 & Rule 40), serta pengaturan target OKR & pemetaan kategori.
+- **Views & Laporan (`annual_cleaning_index.blade.php`, `annual_cleaning_report.blade.php`, `annual_cleaning_excel.blade.php`)**:
+  - Scorecard interaktif OKR `Q1`–`Q4` & Akumulasi 1 Tahun, filter dual-mode (`Target Kuartal (OKR)` & `Range Tanggal`), form realisasi checklist spesifik kategori + draft balasan tiket HESK yang bisa diedit, cetak laporan formal A4 Landscape (dengan blok TTD 3 pihak, bebas kata terlarang Rule 44), dan ekspor Excel `.xls`.
+
 ## [1.9.69] - 2026-12-08 08:55
 ### Penambahan Fitur `Generate Report` A4 Landscape pada `Waiting List Upgrade Hardware`
 - **Route & Controller (`web.php`, `HardwareAnalisaController.php`)**:
