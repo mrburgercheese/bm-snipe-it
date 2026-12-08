@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.68] - 2026-12-08 08:46
+### Mode Informasi & Toggle Edit Pensil (`View-First`) pada `Waiting List Upgrade Hardware`
+- **View (`upgrade_waiting_list.blade.php`)**:
+  - Mengubah kolom **Kondisi Awal**, **Prioritas**, **Target Upgrade**, dan **Catatan** di tab *Waiting List Aktif* agar tampil sebagai teks/badge informasi bersih secara default (tanpa kotak input dan tanpa tombol *Save* permanen).
+  - Menambahkan tombol pensil (`.wl-btn-edit`) untuk mengaktifkan mode edit per baris (`is-editing`), menampilkan input inline + tombol **Save** & **Batal**, lalu kembali ke mode informasi setelah disimpan tanpa *reload* halaman.
+- **Controller (`HardwareAnalisaController.php`)**:
+  - Memperbarui `updateWaitingListItem()` agar turut mendukung pembaruan `spec_before` / `cpu_before` selain `priority`, `target_upgrade`, dan `notes`.
+
 ## [1.9.67] - 2026-12-08 08:41
 ### Penetapan Default Tampilan `Light Mode` (Tetap Mendukung Toggle `Dark Mode` Manual)
 - **Layout (`default.blade.php`)**:

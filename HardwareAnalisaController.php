@@ -1339,7 +1339,7 @@ class HardwareAnalisaController extends Controller
     }
 
     /**
-     * Inline update Priority, Target Upgrade, dan Catatan item Waiting List
+     * Inline update Kondisi Awal, Priority, Target Upgrade, dan Catatan item Waiting List
      */
     public function updateWaitingListItem(Request $request, $id)
     {
@@ -1352,14 +1352,23 @@ class HardwareAnalisaController extends Controller
         $targetUpgrade = trim((string) $request->input('target_upgrade', ''));
         $notes = trim((string) $request->input('notes', ''));
 
+        $payload = [
+            'priority' => $priority,
+            'target_upgrade' => $targetUpgrade !== '' ? $targetUpgrade : null,
+            'notes' => $notes !== '' ? $notes : null,
+            'updated_at' => now(),
+        ];
+
+        if ($request->has('spec_before')) {
+            $specBefore = mb_substr(trim((string) $request->input('spec_before', '')), 0, 255);
+            $specVal = $specBefore !== '' ? $specBefore : '-';
+            $payload['spec_before'] = $specVal;
+            $payload['cpu_before'] = $specVal;
+        }
+
         DB::table('bm_upgrade_waiting_list')
             ->where('id', (int) $id)
-            ->update([
-                'priority' => $priority,
-                'target_upgrade' => $targetUpgrade !== '' ? $targetUpgrade : null,
-                'notes' => $notes !== '' ? $notes : null,
-                'updated_at' => now(),
-            ]);
+            ->update($payload);
 
         return response()->json(['success' => true, 'message' => 'Data Waiting List berhasil diperbarui.']);
     }

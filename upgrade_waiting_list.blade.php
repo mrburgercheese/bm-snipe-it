@@ -261,6 +261,36 @@ Waiting List Upgrade Hardware
         border: 1px solid #cbd5e1;
         margin-bottom: 12px;
     }
+    .wl-edit-only { display: none !important; }
+    tr.is-editing .wl-view-only { display: none !important; }
+    tr.is-editing .wl-edit-only { display: block !important; }
+    tr.is-editing td.wl-actions-cell .wl-edit-only { display: inline-flex !important; gap: 4px; align-items: center; }
+    tr.is-editing { background: #fffbeb !important; }
+    html[data-theme="dark"] tr.is-editing { background: #1e293b !important; }
+    .wl-priority-pill {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 99px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    .wl-prio-high { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .wl-prio-medium { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .wl-prio-low { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    html[data-theme="dark"] .wl-prio-high { background: #450a0a; color: #fca5a5; border-color: #7f1d1d; }
+    html[data-theme="dark"] .wl-prio-medium { background: #451a03; color: #fcd34d; border-color: #78350f; }
+    html[data-theme="dark"] .wl-prio-low { background: #334155; color: #cbd5e1; border-color: #475569; }
+    .wl-info-text {
+        white-space: pre-wrap;
+        word-break: break-word;
+        line-height: 1.45;
+        color: #1e293b;
+        font-size: 12.5px;
+    }
+    html[data-theme="dark"] .wl-info-text { color: #e2e8f0 !important; }
+    .wl-info-empty { color: #94a3b8; font-style: italic; }
 </style>
 
 {{-- Header Banner --}}
@@ -640,37 +670,66 @@ Waiting List Upgrade Hardware
 
                         @if ($tab === 'waiting')
                             <td>
-                                <span class="label label-warning" style="font-size: 11px; white-space: normal; display: inline-block; text-align: left;">{{ $beforeText }}</span>
-                                @if ($itemType === 'processor' && !empty($item->ram_before))
-                                    <div style="font-size: 11px; color: #64748b; margin-top: 3px;">RAM: {{ $item->ram_before }}</div>
-                                @endif
+                                <div class="wl-view-only">
+                                    <span class="label label-warning wl-view-before" style="font-size: 11px; white-space: normal; display: inline-block; text-align: left;">{{ $beforeText }}</span>
+                                    @if ($itemType === 'processor' && !empty($item->ram_before))
+                                        <div style="font-size: 11px; color: #64748b; margin-top: 3px;">RAM: {{ $item->ram_before }}</div>
+                                    @endif
+                                </div>
+                                <div class="wl-edit-only">
+                                    <input type="text" class="form-control wl-inline-input wl-spec-before" value="{{ $beforeText }}" maxlength="255" placeholder="Kondisi awal...">
+                                </div>
                             </td>
                             <td>
-                                <select class="form-control wl-inline-input wl-priority">
-                                    <option value="high" {{ $item->priority === 'high' ? 'selected' : '' }}>High</option>
-                                    <option value="medium" {{ $item->priority === 'medium' ? 'selected' : '' }}>Medium</option>
-                                    <option value="low" {{ $item->priority === 'low' ? 'selected' : '' }}>Low</option>
-                                </select>
+                                @php
+                                    $prioClass = $item->priority === 'high' ? 'wl-prio-high' : ($item->priority === 'low' ? 'wl-prio-low' : 'wl-prio-medium');
+                                @endphp
+                                <div class="wl-view-only">
+                                    <span class="wl-priority-pill {{ $prioClass }} wl-view-priority">{{ ucfirst($item->priority) }}</span>
+                                </div>
+                                <div class="wl-edit-only">
+                                    <select class="form-control wl-inline-input wl-priority">
+                                        <option value="high" {{ $item->priority === 'high' ? 'selected' : '' }}>High</option>
+                                        <option value="medium" {{ $item->priority === 'medium' ? 'selected' : '' }}>Medium</option>
+                                        <option value="low" {{ $item->priority === 'low' ? 'selected' : '' }}>Low</option>
+                                    </select>
+                                </div>
                             </td>
                             <td>
-                                <textarea rows="1" class="form-control wl-inline-textarea wl-target" placeholder="Misal: Core i5 / HDD 4TB">{{ $item->target_upgrade }}</textarea>
+                                <div class="wl-view-only wl-info-text wl-view-target">{!! trim((string) $item->target_upgrade) !== '' ? nl2br(e($item->target_upgrade)) : '<span class="wl-info-empty">-</span>' !!}</div>
+                                <div class="wl-edit-only">
+                                    <textarea rows="1" class="form-control wl-inline-textarea wl-target" placeholder="Misal: Core i5 / HDD 4TB">{{ $item->target_upgrade }}</textarea>
+                                </div>
                             </td>
                             <td>
-                                <textarea rows="1" class="form-control wl-inline-textarea wl-notes" placeholder="Catatan...">{{ $item->notes }}</textarea>
+                                <div class="wl-view-only wl-info-text wl-view-notes">{!! trim((string) $item->notes) !== '' ? nl2br(e($item->notes)) : '<span class="wl-info-empty">-</span>' !!}</div>
+                                <div class="wl-edit-only">
+                                    <textarea rows="1" class="form-control wl-inline-textarea wl-notes" placeholder="Catatan...">{{ $item->notes }}</textarea>
+                                </div>
                             </td>
-                            <td style="text-align: center; white-space: nowrap;">
-                                <button type="button" class="btn btn-primary btn-xs wl-btn-save" title="Simpan Prioritas/Target/Catatan">
-                                    <i class="fa fa-save"></i>
-                                </button>
-                                <button type="button" class="btn btn-success btn-xs wl-btn-complete" style="font-weight: 600;" title="Tandai Selesai & Catat Maintenance">
-                                    <i class="fa fa-check"></i> Selesai
-                                </button>
-                                <a href="{{ url('hardware/' . $item->asset_id . '/edit') }}" target="_blank" class="btn btn-warning btn-xs" style="font-weight: 600;" title="Edit Spek Aset di Snipe-IT">
-                                    <i class="fa fa-pencil"></i>
-                                </a>
-                                <button type="button" class="btn btn-danger btn-xs wl-btn-remove" title="Keluarkan dari Waiting List">
-                                    <i class="fa fa-times"></i>
-                                </button>
+                            <td class="wl-actions-cell" style="text-align: center; white-space: nowrap;">
+                                <div class="wl-view-only" style="display: inline-flex; gap: 4px; align-items: center;">
+                                    <button type="button" class="btn btn-success btn-xs wl-btn-complete" style="font-weight: 600;" title="Tandai Selesai &amp; Catat Maintenance">
+                                        <i class="fa fa-check"></i> Selesai
+                                    </button>
+                                    <button type="button" class="btn btn-warning btn-xs wl-btn-edit" title="Edit Baris Ini">
+                                        <i class="fa fa-pencil"></i>
+                                    </button>
+                                    <a href="{{ url('hardware/' . $item->asset_id . '/edit') }}" target="_blank" class="btn btn-default btn-xs" title="Edit Spek Aset di Snipe-IT">
+                                        <i class="fas fa-external-link-alt"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-danger btn-xs wl-btn-remove" title="Keluarkan dari Waiting List">
+                                        <i class="fa fa-times"></i>
+                                    </button>
+                                </div>
+                                <div class="wl-edit-only">
+                                    <button type="button" class="btn btn-primary btn-xs wl-btn-save" style="font-weight: 700;" title="Simpan Perubahan">
+                                        <i class="fa fa-save"></i> Save
+                                    </button>
+                                    <button type="button" class="btn btn-default btn-xs wl-btn-cancel" title="Batal Edit">
+                                        Batal
+                                    </button>
+                                </div>
                             </td>
                         @else
                             <td>
@@ -880,9 +939,43 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     document.querySelectorAll('.wl-inline-textarea').forEach(function (ta) {
-        autoResizeTextarea(ta);
         ta.addEventListener('input', function () {
             autoResizeTextarea(ta);
+        });
+    });
+
+    function enterEditMode(row) {
+        row._origValues = {
+            spec_before: row.querySelector('.wl-spec-before').value,
+            priority: row.querySelector('.wl-priority').value,
+            target_upgrade: row.querySelector('.wl-target').value,
+            notes: row.querySelector('.wl-notes').value
+        };
+        row.classList.add('is-editing');
+        row.querySelectorAll('.wl-inline-textarea').forEach(autoResizeTextarea);
+        var targetInput = row.querySelector('.wl-target');
+        if (targetInput) targetInput.focus();
+    }
+
+    function cancelEditMode(row) {
+        if (row._origValues) {
+            row.querySelector('.wl-spec-before').value = row._origValues.spec_before;
+            row.querySelector('.wl-priority').value = row._origValues.priority;
+            row.querySelector('.wl-target').value = row._origValues.target_upgrade;
+            row.querySelector('.wl-notes').value = row._origValues.notes;
+        }
+        row.classList.remove('is-editing');
+    }
+
+    document.querySelectorAll('.wl-btn-edit').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            enterEditMode(btn.closest('tr'));
+        });
+    });
+
+    document.querySelectorAll('.wl-btn-cancel').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            cancelEditMode(btn.closest('tr'));
         });
     });
 
@@ -891,6 +984,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var row = btn.closest('tr');
             var id = row.getAttribute('data-wl-id');
             var payload = {
+                spec_before: row.querySelector('.wl-spec-before').value,
                 priority: row.querySelector('.wl-priority').value,
                 target_upgrade: row.querySelector('.wl-target').value,
                 notes: row.querySelector('.wl-notes').value
@@ -909,13 +1003,35 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (r) { return r.json(); })
             .then(function (res) {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa fa-check"></i>';
-                setTimeout(function () { btn.innerHTML = '<i class="fa fa-save"></i>'; }, 1200);
-                if (!res || !res.success) alert((res && res.message) ? res.message : 'Gagal menyimpan.');
+                btn.innerHTML = '<i class="fa fa-save"></i> Save';
+                if (!res || !res.success) {
+                    alert((res && res.message) ? res.message : 'Gagal menyimpan.');
+                    return;
+                }
+                var cleanBefore = payload.spec_before.trim() || '-';
+                var cleanTarget = payload.target_upgrade.trim();
+                var cleanNotes = payload.notes.trim();
+
+                row.querySelector('.wl-view-before').textContent = cleanBefore;
+                row.setAttribute('data-before', cleanBefore);
+                row.setAttribute('data-target', cleanTarget);
+
+                var prioEl = row.querySelector('.wl-view-priority');
+                prioEl.textContent = payload.priority.charAt(0).toUpperCase() + payload.priority.slice(1);
+                prioEl.className = 'wl-priority-pill wl-view-priority ' +
+                    (payload.priority === 'high' ? 'wl-prio-high' : (payload.priority === 'low' ? 'wl-prio-low' : 'wl-prio-medium'));
+
+                var targetEl = row.querySelector('.wl-view-target');
+                targetEl.innerHTML = cleanTarget ? escapeHtml(cleanTarget).replace(/\n/g, '<br>') : '<span class="wl-info-empty">-</span>';
+
+                var notesEl = row.querySelector('.wl-view-notes');
+                notesEl.innerHTML = cleanNotes ? escapeHtml(cleanNotes).replace(/\n/g, '<br>') : '<span class="wl-info-empty">-</span>';
+
+                row.classList.remove('is-editing');
             })
             .catch(function () {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa fa-save"></i>';
+                btn.innerHTML = '<i class="fa fa-save"></i> Save';
                 alert('Kesalahan jaringan.');
             });
         });
