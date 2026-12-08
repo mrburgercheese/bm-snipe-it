@@ -1773,6 +1773,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('analisa/hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('hardware.analisa.index');
     Route::get('custom/analisa-hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('custom.hardware_analisa');
     Route::get('analisa/upgrade-waiting-list', [\App\Http\Controllers\HardwareAnalisaController::class, 'upgradeWaitingList'])->name('hardware.upgrade_waiting_list');
+    Route::get('analisa/upgrade-waiting-list/report', [\App\Http\Controllers\HardwareAnalisaController::class, 'upgradeWaitingListReport'])->name('hardware.upgrade_waiting_list.report');
     Route::get('analisa/upgrade-waiting-list/search-assets', [\App\Http\Controllers\HardwareAnalisaController::class, 'searchWaitingListAssets'])->name('hardware.upgrade_waiting_list.search_assets');
     Route::post('analisa/upgrade-waiting-list/add', [\App\Http\Controllers\HardwareAnalisaController::class, 'addToWaitingList'])->name('hardware.upgrade_waiting_list.add');
     Route::post('analisa/upgrade-waiting-list/{id}/update', [\App\Http\Controllers\HardwareAnalisaController::class, 'updateWaitingListItem'])->name('hardware.upgrade_waiting_list.update');

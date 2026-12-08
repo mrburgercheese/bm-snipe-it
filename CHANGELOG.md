@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.69] - 2026-12-08 08:55
+### Penambahan Fitur `Generate Report` A4 Landscape pada `Waiting List Upgrade Hardware`
+- **Route & Controller (`web.php`, `HardwareAnalisaController.php`)**:
+  - Menambahkan rute `GET analisa/upgrade-waiting-list/report` (`upgradeWaitingListReport`) dengan filter cakupan (`both`, `waiting`, `completed`), jenis upgrade, perusahaan, lokasi, serta preset periode (`all`, `this_month`, `last_month`, `this_year`, `custom`).
+- **View & Modal (`upgrade_waiting_list.blade.php`, `upgrade_waiting_list_report.blade.php`)**:
+  - Menambahkan tombol **`Generate Report`** dan modal `#wlReportModal` untuk konfigurasi pratinjau laporan.
+  - Membangun template cetak formal A4 Landscape (`upgrade_waiting_list_report.blade.php`) lengkap dengan Kop PT Bestari Mulia, KPI summary, distribusi per jenis upgrade, tabel terpisah Realisasi Selesai & Antrean Waiting List Aktif, floating print/PDF/Excel toolbar, serta blok tanda tangan 3 pihak (`Staff IT`, `Unit Head IT`, `Dept. Head IT / Manajemen`).
+
 ## [1.9.68] - 2026-12-08 08:46
 ### Mode Informasi & Toggle Edit Pensil (`View-First`) pada `Waiting List Upgrade Hardware`
 - **View (`upgrade_waiting_list.blade.php`)**:

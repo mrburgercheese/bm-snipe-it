@@ -1054,6 +1054,175 @@ class HardwareAnalisaController extends Controller
     }
 
     /**
+     * Laporan Formal Cetak / PDF Waiting List & Realisasi Upgrade Hardware (A4 Landscape)
+     */
+    public function upgradeWaitingListReport(Request $request)
+    {
+        $prefix = DB::getTablePrefix();
+        $upgradeTypes = self::upgradeTypes();
+
+        $scope = in_array($request->input('scope'), ['both', 'waiting', 'completed']) ? (string) $request->input('scope') : 'both';
+        $upgradeType = array_key_exists((string) $request->input('upgrade_type'), $upgradeTypes) ? (string) $request->input('upgrade_type') : 'all';
+        $companyId = $request->input('company_id', 'all');
+        $locationId = $request->input('location_id', 'all');
+        $priority = $request->input('priority', 'all');
+        $search = trim((string) $request->input('search', ''));
+        $periodPreset = (string) $request->input('period_preset', 'all');
+        $dateFrom = trim((string) $request->input('date_from', ''));
+        $dateTo = trim((string) $request->input('date_to', ''));
+
+        if ($periodPreset === 'this_month') {
+            $dateFrom = date('Y-m-01');
+            $dateTo = date('Y-m-t');
+        } elseif ($periodPreset === 'last_month') {
+            $last = \Carbon\Carbon::now()->subMonthNoOverflow();
+            $dateFrom = $last->copy()->startOfMonth()->format('Y-m-d');
+            $dateTo = $last->copy()->endOfMonth()->format('Y-m-d');
+        } elseif ($periodPreset === 'this_year') {
+            $dateFrom = date('Y-01-01');
+            $dateTo = date('Y-12-31');
+        }
+
+        $periodeLabel = 'Semua Waktu (Live Snapshot)';
+        if ($dateFrom !== '' && $dateTo !== '') {
+            $periodeLabel = \Carbon\Carbon::parse($dateFrom)->format('d M Y') . ' s/d ' . \Carbon\Carbon::parse($dateTo)->format('d M Y');
+        } elseif ($dateFrom !== '') {
+            $periodeLabel = 'Mulai ' . \Carbon\Carbon::parse($dateFrom)->format('d M Y');
+        } elseif ($dateTo !== '') {
+            $periodeLabel = 'Sampai ' . \Carbon\Carbon::parse($dateTo)->format('d M Y');
+        }
+
+        $buildQuery = function (string $statusFilter) use ($prefix, $upgradeType, $companyId, $locationId, $priority, $search, $dateFrom, $dateTo) {
+            $q = DB::table('bm_upgrade_waiting_list as wl')
+                ->join('assets', 'wl.asset_id', '=', 'assets.id')
+                ->leftJoin('models', 'assets.model_id', '=', 'models.id')
+                ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
+                ->leftJoin('companies', 'assets.company_id', '=', 'companies.id')
+                ->leftJoin('locations', 'assets.location_id', '=', 'locations.id')
+                ->leftJoin('users as assigned_u', function ($join) {
+                    $join->on('assets.assigned_to', '=', 'assigned_u.id')
+                         ->where('assets.assigned_type', '=', 'App\\Models\\User');
+                })
+                ->leftJoin('users as completed_u', 'wl.completed_by', '=', 'completed_u.id')
+                ->where('wl.status', $statusFilter);
+
+            if ($upgradeType !== 'all') {
+                $q->where('wl.upgrade_type', $upgradeType);
+            }
+            if ($companyId && $companyId !== 'all') {
+                $q->where('assets.company_id', $companyId);
+            }
+            if ($locationId && $locationId !== 'all') {
+                $q->where('assets.location_id', $locationId);
+            }
+            if ($statusFilter === 'waiting' && $priority && $priority !== 'all') {
+                $q->where('wl.priority', $priority);
+            }
+            if ($search !== '') {
+                $q->where(function ($sub) use ($search, $prefix) {
+                    $sub->where('assets.asset_tag', 'LIKE', "%{$search}%")
+                        ->orWhere('assets.name', 'LIKE', "%{$search}%")
+                        ->orWhere('models.name', 'LIKE', "%{$search}%")
+                        ->orWhere('categories.name', 'LIKE', "%{$search}%")
+                        ->orWhere('wl.spec_before', 'LIKE', "%{$search}%")
+                        ->orWhere('wl.spec_after', 'LIKE', "%{$search}%")
+                        ->orWhere('wl.cpu_before', 'LIKE', "%{$search}%")
+                        ->orWhere('wl.cpu_after', 'LIKE', "%{$search}%")
+                        ->orWhere('wl.target_upgrade', 'LIKE', "%{$search}%")
+                        ->orWhere('wl.notes', 'LIKE', "%{$search}%")
+                        ->orWhere('companies.name', 'LIKE', "%{$search}%")
+                        ->orWhere(DB::raw("CONCAT(" . $prefix . "assigned_u.first_name, ' ', COALESCE(" . $prefix . "assigned_u.last_name, ''))"), 'LIKE', "%{$search}%");
+                });
+            }
+
+            $dateCol = $statusFilter === 'completed' ? 'wl.completed_at' : 'wl.created_at';
+            if ($dateFrom !== '') {
+                $q->where($dateCol, '>=', $dateFrom . ' 00:00:00');
+            }
+            if ($dateTo !== '') {
+                $q->where($dateCol, '<=', $dateTo . ' 23:59:59');
+            }
+
+            $q->select([
+                'wl.id',
+                'wl.asset_id',
+                'wl.upgrade_type',
+                'wl.spec_before',
+                'wl.spec_after',
+                'wl.cpu_before',
+                'wl.cpu_after',
+                'wl.ram_before',
+                'wl.ram_after',
+                'wl.priority',
+                'wl.target_upgrade',
+                'wl.notes',
+                'wl.status',
+                'wl.maintenance_id',
+                'wl.completed_at',
+                'wl.created_at',
+                DB::raw("COALESCE(NULLIF(" . $prefix . "wl.spec_before, ''), " . $prefix . "wl.cpu_before) as display_before"),
+                DB::raw("COALESCE(NULLIF(" . $prefix . "wl.spec_after, ''), " . $prefix . "wl.cpu_after) as display_after"),
+                'assets.asset_tag',
+                'assets.name as asset_name',
+                'assets._snipeit_jenis_processor_12 as current_cpu',
+                'models.name as model_name',
+                'categories.name as category_name',
+                'companies.name as company_name',
+                'locations.name as location_name',
+                DB::raw("CONCAT(" . $prefix . "assigned_u.first_name, ' ', COALESCE(" . $prefix . "assigned_u.last_name, '')) as assigned_user"),
+                DB::raw("CONCAT(" . $prefix . "completed_u.first_name, ' ', COALESCE(" . $prefix . "completed_u.last_name, '')) as completed_by_name"),
+            ]);
+
+            if ($statusFilter === 'waiting') {
+                $q->orderByRaw("FIELD(" . $prefix . "wl.priority, 'high', 'medium', 'low')")
+                  ->orderBy('wl.created_at', 'DESC');
+            } else {
+                $q->orderBy('wl.completed_at', 'DESC');
+            }
+
+            return $q->limit(1500)->get();
+        };
+
+        $waitingItems = in_array($scope, ['both', 'waiting'], true) ? $buildQuery('waiting') : collect();
+        $completedItems = in_array($scope, ['both', 'completed'], true) ? $buildQuery('completed') : collect();
+
+        $totalWaiting = $waitingItems->count();
+        $totalCompleted = $completedItems->count();
+        $highPriorityCount = $waitingItems->where('priority', 'high')->count();
+        $totalAll = $totalWaiting + $totalCompleted;
+        $completionRate = $totalAll > 0 ? round(($totalCompleted / $totalAll) * 100, 1) : 0.0;
+
+        $typeCounts = [];
+        foreach ($upgradeTypes as $k => $meta) {
+            $typeCounts[$k] = $waitingItems->where('upgrade_type', $k)->count() + $completedItems->where('upgrade_type', $k)->count();
+        }
+
+        $selectedCompany = ($companyId && $companyId !== 'all') ? DB::table('companies')->where('id', $companyId)->value('name') : 'Semua Perusahaan';
+        $selectedLocation = ($locationId && $locationId !== 'all') ? DB::table('locations')->where('id', $locationId)->value('name') : 'Semua Lokasi';
+
+        return view('custom.upgrade_waiting_list_report', compact(
+            'waitingItems',
+            'completedItems',
+            'upgradeTypes',
+            'scope',
+            'upgradeType',
+            'companyId',
+            'locationId',
+            'priority',
+            'search',
+            'periodeLabel',
+            'selectedCompany',
+            'selectedLocation',
+            'totalWaiting',
+            'totalCompleted',
+            'highPriorityCount',
+            'totalAll',
+            'completionRate',
+            'typeCounts'
+        ));
+    }
+
+    /**
      * Endpoint AJAX pencarian seluruh aset aktif Snipe-IT untuk modal "+ Tambah Perangkat"
      */
     public function searchWaitingListAssets(Request $request)

@@ -308,6 +308,9 @@ Waiting List Upgrade Hardware
         <button type="button" id="btnOpenAddDeviceModal" class="btn btn-primary btn-sm" style="font-weight: 700;">
             <i class="fa fa-plus-circle"></i> Tambah Perangkat
         </button>
+        <button type="button" id="btnOpenReportModal" class="btn btn-info btn-sm" style="font-weight: 700;">
+            <i class="fas fa-print"></i> Generate Report
+        </button>
         <a href="{{ route('hardware.analisa.index') }}" class="btn btn-default btn-sm" style="font-weight: 600;">
             <i class="fa fa-calculator text-blue"></i> Analisa Hardware
         </a>
@@ -787,6 +790,105 @@ Waiting List Upgrade Hardware
     @endif
 </div>
 
+{{-- Modal: Generate Report Cetak / PDF --}}
+<div class="modal fade" id="wlReportModal" tabindex="-1" role="dialog" aria-labelledby="wlReportModalLabel">
+    <div class="modal-dialog" role="document">
+        <form method="GET" action="{{ route('hardware.upgrade_waiting_list.report') }}" target="_blank" class="modal-content">
+            <div class="modal-header" style="background: #0284c7; color: #fff;">
+                <button type="button" class="close" data-dismiss="modal" style="color: #fff; opacity: 0.8;">&times;</button>
+                <h4 class="modal-title" id="wlReportModalLabel" style="font-weight: 700;">
+                    <i class="fas fa-print"></i> Generate Laporan Waiting List Upgrade
+                </h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label style="font-weight: 700;">Cakupan Data Laporan</label>
+                    <select name="scope" class="form-control">
+                        <option value="both" selected>Gabungan (Waiting List Aktif + Realisasi Selesai)</option>
+                        <option value="waiting">Hanya Waiting List Aktif</option>
+                        <option value="completed">Hanya Realisasi Selesai</option>
+                    </select>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label style="font-weight: 700;">Jenis Upgrade</label>
+                            <select name="upgrade_type" class="form-control">
+                                <option value="all">-- Semua Jenis --</option>
+                                @foreach ($upgradeTypes as $typeKey => $typeMeta)
+                                    <option value="{{ $typeKey }}" {{ $upgradeType === $typeKey ? 'selected' : '' }}>{{ $typeMeta['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label style="font-weight: 700;">Periode Data</label>
+                            <select name="period_preset" id="wlReportPeriodPreset" class="form-control">
+                                <option value="all" selected>Semua Waktu (Live)</option>
+                                <option value="this_month">Bulan Ini ({{ date('M Y') }})</option>
+                                <option value="last_month">Bulan Lalu</option>
+                                <option value="this_year">Tahun Ini ({{ date('Y') }})</option>
+                                <option value="custom">Pilih Tanggal Manual</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row" id="wlReportCustomDateRow" style="display: none;">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label style="font-weight: 700;">Dari Tanggal</label>
+                            <input type="date" name="date_from" class="form-control">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label style="font-weight: 700;">Sampai Tanggal</label>
+                            <input type="date" name="date_to" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label style="font-weight: 700;">Perusahaan</label>
+                            <select name="company_id" class="form-control">
+                                <option value="all">-- Semua Perusahaan --</option>
+                                @foreach ($companies as $c)
+                                    <option value="{{ $c->id }}" {{ $companyId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label style="font-weight: 700;">Lokasi</label>
+                            <select name="location_id" class="form-control">
+                                <option value="all">-- Semua Lokasi --</option>
+                                @foreach ($locations as $l)
+                                    <option value="{{ $l->id }}" {{ $locationId == $l->id ? 'selected' : '' }}>{{ $l->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <input type="hidden" name="priority" value="{{ $priority }}">
+                <input type="hidden" name="search" value="{{ $search }}">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-info" style="font-weight: 700;">
+                    <i class="fas fa-external-link-alt"></i> Buka Pratinjau &amp; Cetak PDF
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- Modal: Tambah Perangkat ke Waiting List Upgrade --}}
 <div class="modal fade" id="wlAddModal" tabindex="-1" role="dialog" aria-labelledby="wlAddModalLabel">
     <div class="modal-dialog modal-lg" role="document">
@@ -1060,6 +1162,21 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     });
+
+    // === Modal Generate Report ===
+    var btnOpenReport = document.getElementById('btnOpenReportModal');
+    if (btnOpenReport) {
+        btnOpenReport.addEventListener('click', function () {
+            $('#wlReportModal').modal('show');
+        });
+    }
+    var periodPresetEl = document.getElementById('wlReportPeriodPreset');
+    var customDateRowEl = document.getElementById('wlReportCustomDateRow');
+    if (periodPresetEl && customDateRowEl) {
+        periodPresetEl.addEventListener('change', function () {
+            customDateRowEl.style.display = (periodPresetEl.value === 'custom') ? 'block' : 'none';
+        });
+    }
 
     // === Modal Tambah Perangkat ===
     var selectedAsset = null;
