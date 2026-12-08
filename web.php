@@ -1773,8 +1773,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('analisa/hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('hardware.analisa.index');
     Route::get('custom/analisa-hardware', [\App\Http\Controllers\HardwareAnalisaController::class, 'hardwareAnalysis'])->name('custom.hardware_analisa');
     Route::get('analisa/upgrade-waiting-list', [\App\Http\Controllers\HardwareAnalisaController::class, 'upgradeWaitingList'])->name('hardware.upgrade_waiting_list');
+    Route::get('analisa/upgrade-waiting-list/search-assets', [\App\Http\Controllers\HardwareAnalisaController::class, 'searchWaitingListAssets'])->name('hardware.upgrade_waiting_list.search_assets');
     Route::post('analisa/upgrade-waiting-list/add', [\App\Http\Controllers\HardwareAnalisaController::class, 'addToWaitingList'])->name('hardware.upgrade_waiting_list.add');
     Route::post('analisa/upgrade-waiting-list/{id}/update', [\App\Http\Controllers\HardwareAnalisaController::class, 'updateWaitingListItem'])->name('hardware.upgrade_waiting_list.update');
+    Route::post('analisa/upgrade-waiting-list/{id}/complete', [\App\Http\Controllers\HardwareAnalisaController::class, 'completeWaitingListItem'])->name('hardware.upgrade_waiting_list.complete');
     Route::post('analisa/upgrade-waiting-list/{id}/remove', [\App\Http\Controllers\HardwareAnalisaController::class, 'removeFromWaitingList'])->name('hardware.upgrade_waiting_list.remove');
     Route::post('analisa/upgrade-waiting-list/snapshot', [\App\Http\Controllers\HardwareAnalisaController::class, 'captureUpgradeSnapshot'])->name('hardware.upgrade_waiting_list.snapshot');
     Route::post('analisa/upgrade-waiting-list/snapshot/{id}/delete', [\App\Http\Controllers\HardwareAnalisaController::class, 'deleteUpgradeSnapshot'])->name('hardware.upgrade_waiting_list.snapshot.delete');
@@ -1787,6 +1789,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('analisa/evaluasi-isp/{id}/delete', [\App\Http\Controllers\IspEvaluationController::class, 'destroy'])->name('isp.evaluation.delete');
     Route::post('analisa/evaluasi-isp/signature/reset-token', [\App\Http\Controllers\IspEvaluationController::class, 'resetSignToken'])->name('isp.evaluation.reset_token');
     Route::post('analisa/evaluasi-isp/signature/clear', [\App\Http\Controllers\IspEvaluationController::class, 'clearRoleSignature'])->name('isp.evaluation.clear_signature');
+
+    // Modul Custom: Antrean Konfirmasi FPB Lotus -> Snipe-IT Maintenance Report
+    Route::get('analisa/fpb-maintenance', [\App\Http\Controllers\FpbMaintenanceController::class, 'index'])->name('analisa.fpb_maintenance.index');
+    Route::post('analisa/fpb-maintenance/sync', [\App\Http\Controllers\FpbMaintenanceController::class, 'syncNow'])->name('analisa.fpb_maintenance.sync');
+    Route::get('analisa/fpb-maintenance/{id}/candidates', [\App\Http\Controllers\FpbMaintenanceController::class, 'candidates'])->name('analisa.fpb_maintenance.candidates');
+    Route::post('analisa/fpb-maintenance/{id}/confirm', [\App\Http\Controllers\FpbMaintenanceController::class, 'confirmMaintenance'])->name('analisa.fpb_maintenance.confirm');
+    Route::post('analisa/fpb-maintenance/{id}/status', [\App\Http\Controllers\FpbMaintenanceController::class, 'markStatus'])->name('analisa.fpb_maintenance.status');
     Route::get('custom/reports-by-category', [\App\Http\Controllers\CategoryReportController::class, 'index'])->name('custom.reports_by_category');
     Route::get('custom/bm-asset-report', [\App\Http\Controllers\BmAssetReportController::class, 'index'])->name('custom.bm_asset_report');
     Route::get('custom/bm-asset-report/print', [\App\Http\Controllers\BmAssetReportController::class, 'printPresentation'])->name('custom.bm_asset_report.print');

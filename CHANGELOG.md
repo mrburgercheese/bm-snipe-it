@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.9.67] - 2026-12-08 08:41
+### Penetapan Default Tampilan `Light Mode` (Tetap Mendukung Toggle `Dark Mode` Manual)
+- **Layout (`default.blade.php`)**:
+  - Menghapus fallback otomatis `prefers-color-scheme: dark` pada `calculateSettingAsThemeString()` sehingga default BMSnipe-IT selalu **Light Mode** meskipun OS/browser pengguna memakai tema gelap.
+  - Menambahkan reset satu kali `bm_light_default_v1` pada `localStorage` agar browser yang sebelumnya menyimpan `theme = "dark"` kembali ke **Light Mode** secara otomatis, sementara tombol toggle manual (`[data-theme-toggle]`) tetap berfungsi bila pengguna ingin beralih ke **Dark Mode**.
+
+## [1.9.66] - 2026-12-08 08:36
+### Ekspansi `Waiting List Upgrade Hardware` (Dukungan Multi-Perangkat & Disk NVR via Modal)
+- **Database (`st76_bm_upgrade_waiting_list`)**:
+  - Menambahkan kolom `upgrade_type` (`processor`, `disk`, `ram`, `network`, `other`, default `'processor'`), `spec_before`, `spec_after`, dan index `idx_wl_asset_type_status` (`asset_id`, `upgrade_type`, `status`) agar satu aset dapat mengantre lebih dari satu jenis upgrade tanpa duplikasi pada jenis yang sama.
+- **Backend (`HardwareAnalisaController.php`, `AssetObserver.php`, `web.php`)**:
+  - Menambahkan endpoint pencarian aset aktif lintas seluruh kategori (`GET analisa/upgrade-waiting-list/search-assets`) beserta auto-ekstraksi spesifikasi custom field Snipe-IT (`resolveAssetSpecForUpgradeType`).
+  - Memperbarui `addToWaitingList()` untuk mendukung input manual per jenis upgrade dan pencegahan duplikasi berbasis `(asset_id, upgrade_type)`.
+  - Menambahkan `completeWaitingListItem()` (`POST analisa/upgrade-waiting-list/{id}/complete`) untuk menyelesaikan item secara manual dengan input `spec_after`, catatan penyelesaian, dan opsi pencatatan otomatis ke Maintenance Snipe-IT (`supplier_id = 2`, tipe `Upgrade`).
+  - Membatasi `AssetObserver::handleUpgradeWaitingList()` khusus pada `upgrade_type = 'processor'` serta memperbarui `hardwareAnalysis()`, `storeMonthlyUpgradeSnapshot()`, dan filter `upgrade_type`.
+- **Views (`upgrade_waiting_list.blade.php`, `upgrade_waiting_list_excel.blade.php`)**:
+  - Menambahkan tombol & popup modal **`+ Tambah Perangkat`** (live search NVR/Server/Switch/PC/dll.), filter **Jenis Upgrade**, badge kategori upgrade, tombol & modal **`Selesai`**, dukungan penuh Dark Mode modal, serta pembaruan kolom rincian Snapshot Bulanan dan Export Excel.
+
+## [1.9.65] - 2026-12-07 17:02
+### Perbaikan Icon FontAwesome 6 pada Menu & Halaman `Konfirmasi FPB Maintenance`
+- **Views (`default.blade.php`, `fpb_maintenance_index.blade.php`)**:
+  - Mengganti class icon legacy FA4 (`fa-file-text-o`, `fa-clock-o`, `fa-check-square-o`, `fa-sticky-note-o`, `fa-money`) yang tidak ter-render di FontAwesome 6 Snipe-IT menjadi class FA6 resmi (`fas fa-clipboard-check`, `far fa-clock`, `fas fa-check-square`, `fas fa-sticky-note`, `fas fa-money-bill-wave`).
+
+## [1.9.64] - 2026-12-07 16:48
+### Modul Konfirmasi FPB Maintenance (Lotus IMAP & Domino &rarr; Snipe-IT, Independen dari WP/BMKB)
+- **Service & Scheduler (`BmFpbSyncService.php`, `SyncFpbMaintenanceCommand.php`, `ConsoleKernel.php`)**:
+  - Menambahkan `BmFpbSyncService` untuk menarik data pengajuan biaya langsung dari IMAP Lotus (`172.16.2.24:993`) dan dokumen Domino (`wf.royalcorp.co.id`), memfilter item perbaikan perangkat keras IT, dan menyimpannya ke tabel mandiri Snipe-IT `st76_bm_fpb_maintenance_queue` (terpisah dari prefix WP/BMKB).
+  - Menambahkan Artisan command `php artisan bm:sync-fpb` dan menjadwalkannya di `app/Console/Kernel.php` setiap **1 jam sekali pada jam kerja** (`08:00–17:00 WIB`, Senin–Sabtu).
+- **Controller & Smart Candidate Picker (`FpbMaintenanceController.php`)**:
+  - Menambahkan antrean konfirmasi FPB dengan tab status (`pending`, `asset_missing`, `recorded`, `ignored`, `all`), tombol *sync on-demand*, dan **Smart Candidate Picker** yang memeringkat aset Snipe-IT berdasarkan cabang, kategori perangkat, serta kecocokan uraian/tujuan FPB.
+  - Menyimpan record baru ke `st76_maintenances` via model `App\Models\Maintenance` (lengkap dengan form *pre-filled* yang dapat diedit sesuai Rule 18) serta opsi penandaan `asset_missing` tanpa auto-create tag (Rule 29).
+- **Views, Routes & Sidebar (`fpb_maintenance_index.blade.php`, `web.php`, `default.blade.php`)**:
+  - Menambahkan submenu **Konfirmasi FPB Maintenance** (lengkap dengan badge jumlah `pending`) di bawah **Audit & Pemeliharaan** serta dukungan penuh Dark & Light Mode (`html[data-theme="dark"]`).
+
 ## [1.9.63] - 2026-12-07 16:21
 ### Dukungan Penuh Dark & Light Mode pada Seluruh Menu `Audit & Pemeliharaan`
 - **Views (`hardware_analysis.blade.php`, `upgrade_waiting_list.blade.php`, `isp_evaluation_index.blade.php`, `cleaning_index.blade.php`)**:

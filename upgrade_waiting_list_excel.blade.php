@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Waiting List Upgrade Processor</title>
+<title>Waiting List Upgrade Hardware</title>
 <style>
   body { font-family: Calibri, 'Segoe UI', Arial, sans-serif; font-size: 11pt; color: #1e293b; }
   table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
@@ -17,19 +17,19 @@
 
 <table>
     <tr>
-        <td colspan="9" class="title-main">
+        <td colspan="10" class="title-main">
             PT BESTARI MULIA &mdash;
             @if ($tab === 'waiting')
-                WAITING LIST UPGRADE PROCESSOR (AKTIF)
+                WAITING LIST UPGRADE HARDWARE (AKTIF)
             @elseif ($tab === 'completed')
-                RIWAYAT UPGRADE PROCESSOR (SELESAI)
+                RIWAYAT UPGRADE HARDWARE (SELESAI)
             @else
-                SNAPSHOT BULANAN UPGRADE PROCESSOR (RENCANA VS REALISASI)
+                SNAPSHOT BULANAN UPGRADE HARDWARE (RENCANA VS REALISASI)
             @endif
         </td>
     </tr>
     <tr>
-        <td colspan="9" class="meta-info">
+        <td colspan="10" class="meta-info">
             Waktu Export: {{ date('d F Y, H:i:s') }} WIB &nbsp;|&nbsp;
             Waiting List Aktif: {{ $totalWaiting }} &nbsp;|&nbsp;
             High Priority: {{ $highPriority }} &nbsp;|&nbsp;
@@ -86,14 +86,15 @@
             <th>User</th>
             <th>Perusahaan</th>
             <th>Lokasi</th>
+            <th>Jenis Upgrade</th>
             @if ($tab === 'waiting')
-                <th>CPU Saat Ini</th>
+                <th>Kondisi Awal</th>
                 <th>Prioritas</th>
                 <th>Target Upgrade</th>
                 <th>Catatan</th>
             @else
-                <th>CPU Lama</th>
-                <th>CPU Baru</th>
+                <th>Kondisi Awal</th>
+                <th>Kondisi Sesudah</th>
                 <th>Tanggal Selesai</th>
                 <th>Maintenance ID</th>
             @endif
@@ -101,6 +102,12 @@
     </thead>
     <tbody>
         @foreach ($items as $idx => $item)
+            @php
+                $tKey = $item->upgrade_type ?? 'processor';
+                $tLabel = ($upgradeTypes[$tKey]['short'] ?? ucfirst($tKey));
+                $bText = trim((string) ($item->display_before ?? $item->spec_before ?? $item->cpu_before ?? '')) ?: '-';
+                $aText = trim((string) ($item->display_after ?? $item->spec_after ?? $item->cpu_after ?? '')) ?: ($tKey === 'processor' ? ($item->current_cpu ?: '-') : '-');
+            @endphp
             <tr>
                 <td style="text-align: center;">{{ $idx + 1 }}</td>
                 <td class="text-fmt">{{ $item->asset_tag }}</td>
@@ -108,14 +115,15 @@
                 <td>{{ trim($item->assigned_user) ?: '-' }}</td>
                 <td>{{ $item->company_name ?: '-' }}</td>
                 <td>{{ $item->location_name ?: '-' }}</td>
+                <td>{{ $tLabel }}</td>
                 @if ($tab === 'waiting')
-                    <td>{{ $item->cpu_before }}</td>
+                    <td>{{ $bText }}</td>
                     <td style="text-align: center;">{{ strtoupper($item->priority) }}</td>
                     <td>{{ $item->target_upgrade ?: '-' }}</td>
                     <td>{{ $item->notes ?: '-' }}</td>
                 @else
-                    <td>{{ $item->cpu_before }}</td>
-                    <td>{{ $item->cpu_after ?: $item->current_cpu }}</td>
+                    <td>{{ $bText }}</td>
+                    <td>{{ $aText }}</td>
                     <td>{{ $item->completed_at ?: '-' }}</td>
                     <td style="text-align: center;">{{ $item->maintenance_id ? '#' . $item->maintenance_id : '-' }}</td>
                 @endif

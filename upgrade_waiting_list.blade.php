@@ -2,7 +2,7 @@
 
 {{-- Page title --}}
 @section('title')
-Waiting List Upgrade Processor
+Waiting List Upgrade Hardware
 @parent
 @stop
 
@@ -194,25 +194,95 @@ Waiting List Upgrade Processor
     html[data-theme="dark"] p[style*="color: #64748b"] {
         color: #94a3b8 !important;
     }
+    html[data-theme="dark"] .modal-content {
+        background-color: #1e293b !important;
+        color: #f1f5f9 !important;
+        border-color: #334155 !important;
+    }
+    html[data-theme="dark"] .modal-header,
+    html[data-theme="dark"] .modal-footer {
+        border-color: #334155 !important;
+        background-color: #0f172a !important;
+    }
+    html[data-theme="dark"] .modal-content .form-control {
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+        border-color: #475569 !important;
+    }
+    html[data-theme="dark"] .wl-asset-picker-list {
+        background: #0f172a !important;
+        border-color: #334155 !important;
+    }
+    html[data-theme="dark"] .wl-asset-picker-item {
+        border-bottom-color: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] .wl-asset-picker-item:hover {
+        background: #1e293b !important;
+    }
+    html[data-theme="dark"] .wl-selected-box {
+        background: #0f172a !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    .wl-type-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .wl-asset-picker-list {
+        max-height: 220px;
+        overflow-y: auto;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        margin-top: 6px;
+    }
+    .wl-asset-picker-item {
+        padding: 8px 12px;
+        border-bottom: 1px solid #f1f5f9;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+    .wl-asset-picker-item:last-child { border-bottom: none; }
+    .wl-asset-picker-item:hover { background: #eff6ff; }
+    .wl-selected-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        margin-bottom: 12px;
+    }
 </style>
 
 {{-- Header Banner --}}
 <div class="row" style="margin-bottom: 14px;">
-    <div class="col-md-8">
+    <div class="col-md-7">
         <h3 style="margin-top: 0; font-weight: 800; color: #0f172a;">
             <i class="fa fa-list-alt text-yellow" style="margin-right: 6px;"></i>
-            Waiting List Upgrade Processor
+            Waiting List Upgrade Hardware
         </h3>
         <p style="color: #64748b; font-size: 13px; margin-bottom: 0;">
-            Antrean aset PC/Laptop yang dijadwalkan upgrade CPU. Saat spesifikasi processor diperbarui (non-Pentium/Celeron/Atom), aset otomatis keluar ke Riwayat Selesai &amp; tercatat di Maintenance Report.
+            Antrean terpadu upgrade hardware (Processor, Disk/Storage NVR/Server, RAM, Network/Power, &amp; lainnya). Upgrade Processor otomatis selesai saat CPU diperbarui; jenis lain diselesaikan lewat tombol <strong>Selesai</strong>.
         </p>
     </div>
-    <div class="col-md-4 text-right" style="padding-top: 6px;">
+    <div class="col-md-5 text-right" style="padding-top: 6px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;">
+        <button type="button" id="btnOpenAddDeviceModal" class="btn btn-primary btn-sm" style="font-weight: 700;">
+            <i class="fa fa-plus-circle"></i> Tambah Perangkat
+        </button>
         <a href="{{ route('hardware.analisa.index') }}" class="btn btn-default btn-sm" style="font-weight: 600;">
-            <i class="fa fa-plus-circle text-blue"></i> Pilih Aset di Analisa Hardware
+            <i class="fa fa-calculator text-blue"></i> Analisa Hardware
         </a>
         <a href="{{ route('hardware.upgrade_waiting_list', array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn btn-success btn-sm" style="font-weight: 600;">
-            <i class="fa fa-file-excel-o"></i> Export Excel
+            <i class="fas fa-file-excel"></i> Export Excel
         </a>
     </div>
 </div>
@@ -389,16 +459,23 @@ Waiting List Upgrade Processor
                                             <tr style="background: #e2e8f0;">
                                                 <th>Status</th>
                                                 <th>Sumber</th>
+                                                <th>Jenis</th>
                                                 <th>Tag Aset</th>
                                                 <th>Perangkat</th>
                                                 <th>Perusahaan &amp; Lokasi</th>
-                                                <th>CPU Sebelum</th>
-                                                <th>CPU Sesudah</th>
+                                                <th>Kondisi Awal</th>
+                                                <th>Kondisi Sesudah</th>
                                                 <th>Target / Catatan</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             @foreach ($snapDetails as $d)
+                                                @php
+                                                    $dType = $d['upgrade_type'] ?? 'processor';
+                                                    $dTypeMeta = $upgradeTypes[$dType] ?? $upgradeTypes['other'];
+                                                    $dBefore = $d['spec_before'] ?? $d['cpu_before'] ?? '-';
+                                                    $dAfter = $d['spec_after'] ?? $d['cpu_after'] ?? '-';
+                                                @endphp
                                                 <tr>
                                                     <td>
                                                         @if (($d['result'] ?? '') === 'completed')
@@ -414,11 +491,14 @@ Waiting List Upgrade Processor
                                                             <span class="label label-primary">Baru</span>
                                                         @endif
                                                     </td>
+                                                    <td>
+                                                        <span class="label {{ $dTypeMeta['badge'] }}">{{ $dTypeMeta['short'] }}</span>
+                                                    </td>
                                                     <td style="font-family: monospace; font-weight: 700;">{{ $d['asset_tag'] ?? '-' }}</td>
                                                     <td>{{ $d['asset_name'] ?? '-' }}</td>
                                                     <td>{{ ($d['company_name'] ?? '-') . ' - ' . ($d['location_name'] ?? '-') }}</td>
-                                                    <td>{{ $d['cpu_before'] ?? '-' }}</td>
-                                                    <td>{{ $d['cpu_after'] ?? '-' }}</td>
+                                                    <td>{{ $dBefore }}</td>
+                                                    <td>{{ $dAfter }}</td>
                                                     <td>{{ trim(($d['target_upgrade'] ?? '') . ' ' . ($d['notes'] ?? '')) ?: '-' }}</td>
                                                 </tr>
                                             @endforeach
@@ -445,7 +525,15 @@ Waiting List Upgrade Processor
     <div class="wl-filter-bar">
         <form method="GET" action="{{ route('hardware.upgrade_waiting_list') }}" class="row" style="margin-bottom: 0;">
             <input type="hidden" name="tab" value="{{ $tab }}">
-            <div class="col-md-3 col-sm-6" style="margin-bottom: 8px;">
+            <div class="col-md-2 col-sm-6" style="margin-bottom: 8px;">
+                <select name="upgrade_type" class="form-control input-sm" onchange="this.form.submit()">
+                    <option value="all">-- Semua Jenis --</option>
+                    @foreach ($upgradeTypes as $typeKey => $typeMeta)
+                        <option value="{{ $typeKey }}" {{ $upgradeType === $typeKey ? 'selected' : '' }}>{{ $typeMeta['label'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2 col-sm-6" style="margin-bottom: 8px;">
                 <select name="company_id" class="form-control input-sm" onchange="this.form.submit()">
                     <option value="all">-- Semua Perusahaan --</option>
                     @foreach ($companies as $c)
@@ -453,7 +541,7 @@ Waiting List Upgrade Processor
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-3 col-sm-6" style="margin-bottom: 8px;">
+            <div class="col-md-2 col-sm-6" style="margin-bottom: 8px;">
                 <select name="location_id" class="form-control input-sm" onchange="this.form.submit()">
                     <option value="all">-- Semua Lokasi --</option>
                     @foreach ($locations as $l)
@@ -473,7 +561,7 @@ Waiting List Upgrade Processor
             @endif
             <div class="col-md-{{ $tab === 'waiting' ? '4' : '6' }} col-sm-6" style="margin-bottom: 8px;">
                 <div class="input-group input-group-sm">
-                    <input type="text" name="search" value="{{ $search }}" class="form-control" placeholder="Cari tag aset, nama PC, CPU, user, catatan...">
+                    <input type="text" name="search" value="{{ $search }}" class="form-control" placeholder="Cari tag aset, nama perangkat, spek, user, catatan...">
                     <span class="input-group-btn">
                         <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> Cari</button>
                         <a href="{{ route('hardware.upgrade_waiting_list', ['tab' => $tab]) }}" class="btn btn-default" title="Reset"><i class="fa fa-refresh"></i></a>
@@ -490,25 +578,37 @@ Waiting List Upgrade Processor
                 <tr>
                     <th style="width: 40px; text-align: center;">No.</th>
                     <th style="width: 120px;">Tag Aset</th>
-                    <th style="min-width: 150px;">Perangkat &amp; User</th>
-                    <th style="min-width: 140px;">Perusahaan &amp; Lokasi</th>
+                    <th style="min-width: 165px;">Perangkat &amp; User</th>
+                    <th style="min-width: 135px;">Perusahaan &amp; Lokasi</th>
+                    <th style="width: 125px;">Jenis Upgrade</th>
                     @if ($tab === 'waiting')
-                        <th style="min-width: 165px;">CPU Saat Masuk</th>
-                        <th style="width: 110px;">Prioritas</th>
+                        <th style="min-width: 160px;">Kondisi Awal</th>
+                        <th style="width: 105px;">Prioritas</th>
                         <th style="min-width: 160px;">Target Upgrade</th>
-                        <th style="min-width: 220px;">Catatan</th>
-                        <th style="width: 195px; text-align: center;">Aksi</th>
+                        <th style="min-width: 210px;">Catatan</th>
+                        <th style="width: 230px; text-align: center;">Aksi</th>
                     @else
-                        <th style="min-width: 165px;">CPU Lama</th>
-                        <th style="min-width: 165px;">CPU Baru</th>
+                        <th style="min-width: 160px;">Kondisi Awal</th>
+                        <th style="min-width: 160px;">Kondisi Sesudah</th>
                         <th style="min-width: 130px;">Tgl Selesai</th>
-                        <th style="width: 140px; text-align: center;">Maintenance</th>
+                        <th style="width: 130px; text-align: center;">Maintenance</th>
                     @endif
                 </tr>
             </thead>
             <tbody>
                 @forelse ($items as $item)
-                    <tr data-wl-id="{{ $item->id }}">
+                    @php
+                        $itemType = $item->upgrade_type ?? 'processor';
+                        $typeMeta = $upgradeTypes[$itemType] ?? $upgradeTypes['other'];
+                        $beforeText = trim((string) ($item->display_before ?? $item->spec_before ?? $item->cpu_before ?? '')) ?: '-';
+                        $afterText = trim((string) ($item->display_after ?? $item->spec_after ?? $item->cpu_after ?? '')) ?: ($itemType === 'processor' ? ($item->current_cpu ?: '-') : '-');
+                    @endphp
+                    <tr data-wl-id="{{ $item->id }}"
+                        data-asset-tag="{{ $item->asset_tag }}"
+                        data-asset-name="{{ $item->asset_name ?: '-' }}"
+                        data-type-label="{{ $typeMeta['label'] }}"
+                        data-before="{{ $beforeText }}"
+                        data-target="{{ $item->target_upgrade ?? '' }}">
                         <td style="text-align: center; color: #64748b; font-weight: 600;">
                             {{ ($items->currentPage() - 1) * $items->perPage() + $loop->iteration }}
                         </td>
@@ -519,6 +619,11 @@ Waiting List Upgrade Processor
                         </td>
                         <td>
                             <div style="font-weight: 700; color: #0f172a;">{{ $item->asset_name ?: '-' }}</div>
+                            @if (!empty($item->category_name) || !empty($item->model_name))
+                                <div style="font-size: 11px; color: #64748b;">
+                                    {{ $item->category_name ?: '' }}{{ (!empty($item->category_name) && !empty($item->model_name)) ? ' • ' : '' }}{{ $item->model_name ?: '' }}
+                                </div>
+                            @endif
                             <div style="font-size: 11.5px; color: #64748b;">
                                 <i class="fa fa-user"></i> {{ trim($item->assigned_user) ?: 'Belum Digunakan' }}
                             </div>
@@ -527,11 +632,16 @@ Waiting List Upgrade Processor
                             <div style="font-weight: 600; color: #334155;">{{ $item->company_name ?: '-' }}</div>
                             <div style="font-size: 11.5px; color: #64748b;">{{ $item->location_name ?: '-' }}</div>
                         </td>
+                        <td>
+                            <span class="wl-type-badge" style="background: {{ $typeMeta['bg'] }}; color: {{ $typeMeta['color'] }}; border: 1px solid {{ $typeMeta['color'] }}33;">
+                                <i class="{{ $typeMeta['icon'] }}"></i> {{ $typeMeta['short'] }}
+                            </span>
+                        </td>
 
                         @if ($tab === 'waiting')
                             <td>
-                                <span class="label label-warning" style="font-size: 11px;">{{ $item->cpu_before }}</span>
-                                @if (!empty($item->ram_before))
+                                <span class="label label-warning" style="font-size: 11px; white-space: normal; display: inline-block; text-align: left;">{{ $beforeText }}</span>
+                                @if ($itemType === 'processor' && !empty($item->ram_before))
                                     <div style="font-size: 11px; color: #64748b; margin-top: 3px;">RAM: {{ $item->ram_before }}</div>
                                 @endif
                             </td>
@@ -543,7 +653,7 @@ Waiting List Upgrade Processor
                                 </select>
                             </td>
                             <td>
-                                <textarea rows="1" class="form-control wl-inline-textarea wl-target" placeholder="Misal: Core i5 + SSD">{{ $item->target_upgrade }}</textarea>
+                                <textarea rows="1" class="form-control wl-inline-textarea wl-target" placeholder="Misal: Core i5 / HDD 4TB">{{ $item->target_upgrade }}</textarea>
                             </td>
                             <td>
                                 <textarea rows="1" class="form-control wl-inline-textarea wl-notes" placeholder="Catatan...">{{ $item->notes }}</textarea>
@@ -552,8 +662,11 @@ Waiting List Upgrade Processor
                                 <button type="button" class="btn btn-primary btn-xs wl-btn-save" title="Simpan Prioritas/Target/Catatan">
                                     <i class="fa fa-save"></i>
                                 </button>
-                                <a href="{{ url('hardware/' . $item->asset_id . '/edit') }}" target="_blank" class="btn btn-warning btn-xs" style="font-weight: 600;" title="Edit Spek CPU Aset">
-                                    <i class="fa fa-pencil"></i> Edit Spek
+                                <button type="button" class="btn btn-success btn-xs wl-btn-complete" style="font-weight: 600;" title="Tandai Selesai & Catat Maintenance">
+                                    <i class="fa fa-check"></i> Selesai
+                                </button>
+                                <a href="{{ url('hardware/' . $item->asset_id . '/edit') }}" target="_blank" class="btn btn-warning btn-xs" style="font-weight: 600;" title="Edit Spek Aset di Snipe-IT">
+                                    <i class="fa fa-pencil"></i>
                                 </a>
                                 <button type="button" class="btn btn-danger btn-xs wl-btn-remove" title="Keluarkan dari Waiting List">
                                     <i class="fa fa-times"></i>
@@ -561,14 +674,14 @@ Waiting List Upgrade Processor
                             </td>
                         @else
                             <td>
-                                <span class="label label-default" style="font-size: 11px;">{{ $item->cpu_before }}</span>
-                                @if (!empty($item->ram_before) && !empty($item->ram_after))
+                                <span class="label label-default" style="font-size: 11px; white-space: normal; display: inline-block; text-align: left;">{{ $beforeText }}</span>
+                                @if ($itemType === 'processor' && !empty($item->ram_before) && !empty($item->ram_after))
                                     <div style="font-size: 11px; color: #64748b; margin-top: 3px;">RAM Lama: {{ $item->ram_before }}</div>
                                 @endif
                             </td>
                             <td>
-                                <span class="label label-success" style="font-size: 11px;">{{ $item->cpu_after ?: $item->current_cpu }}</span>
-                                @if (!empty($item->ram_after))
+                                <span class="label label-success" style="font-size: 11px; white-space: normal; display: inline-block; text-align: left;">{{ $afterText }}</span>
+                                @if ($itemType === 'processor' && !empty($item->ram_after))
                                     <div style="font-size: 11px; color: #16a34a; margin-top: 3px;">RAM Baru: {{ $item->ram_after }}</div>
                                 @endif
                             </td>
@@ -593,7 +706,7 @@ Waiting List Upgrade Processor
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ $tab === 'waiting' ? 9 : 8 }}" style="text-align: center; padding: 40px 20px !important; color: #94a3b8;">
+                        <td colspan="{{ $tab === 'waiting' ? 10 : 9 }}" style="text-align: center; padding: 40px 20px !important; color: #94a3b8;">
                             <i class="fa fa-inbox fa-3x" style="margin-bottom: 10px;"></i>
                             <div>Belum ada data pada tab {{ $tab === 'waiting' ? 'Waiting List Aktif' : 'Riwayat Selesai' }}.</div>
                         </td>
@@ -613,6 +726,141 @@ Waiting List Upgrade Processor
         </div>
     @endif
     @endif
+</div>
+
+{{-- Modal: Tambah Perangkat ke Waiting List Upgrade --}}
+<div class="modal fade" id="wlAddModal" tabindex="-1" role="dialog" aria-labelledby="wlAddModalLabel">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #0f172a; color: #fff;">
+                <button type="button" class="close" data-dismiss="modal" style="color: #fff; opacity: 0.8;">&times;</button>
+                <h4 class="modal-title" id="wlAddModalLabel" style="font-weight: 700;">
+                    <i class="fa fa-plus-circle text-yellow"></i> Tambah Perangkat ke Waiting List Upgrade
+                </h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label style="font-weight: 700;">1. Cari &amp; Pilih Aset Snipe-IT (NVR, Server, Switch, PC, Laptop, UPS, dll.)</label>
+                    <div class="input-group">
+                        <input type="text" id="wlAssetSearchInput" class="form-control" placeholder="Ketik Tag Aset, Nama NVR/PC, Serial, Model, Kategori, atau Lokasi...">
+                        <span class="input-group-btn">
+                            <button type="button" id="wlBtnDoSearchAsset" class="btn btn-primary"><i class="fa fa-search"></i> Cari</button>
+                        </span>
+                    </div>
+                    <div id="wlAssetSearchResults" class="wl-asset-picker-list" style="display: none;"></div>
+                </div>
+
+                <div id="wlSelectedAssetBox" class="wl-selected-box" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                        <div>
+                            <span id="wlSelTag" class="badge-tag"></span>
+                            <strong id="wlSelName" style="margin-left: 6px; font-size: 13.5px;"></strong>
+                            <div id="wlSelMeta" style="font-size: 12px; color: #64748b; margin-top: 4px;"></div>
+                        </div>
+                        <button type="button" id="wlBtnClearSelected" class="btn btn-default btn-xs">Ganti Aset</button>
+                    </div>
+                    <div id="wlSelDuplicateWarn" class="text-danger" style="font-size: 12px; font-weight: 700; margin-top: 6px; display: none;"></div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label style="font-weight: 700;">2. Jenis Upgrade <span class="text-danger">*</span></label>
+                            <select id="wlAddUpgradeType" class="form-control">
+                                @foreach ($upgradeTypes as $typeKey => $typeMeta)
+                                    <option value="{{ $typeKey }}">{{ $typeMeta['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label style="font-weight: 700;">3. Prioritas</label>
+                            <select id="wlAddPriority" class="form-control">
+                                <option value="high">High (Mendesak)</option>
+                                <option value="medium" selected>Medium (Normal)</option>
+                                <option value="low">Low (Terjadwal)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight: 700;">4. Kondisi / Spek Saat Ini <small class="text-muted">(otomatis terisi jika ada di custom field, dapat diedit)</small></label>
+                    <input type="text" id="wlAddSpecBefore" class="form-control" maxlength="255" placeholder="Contoh NVR: 1x HDD 2TB (Penuh / Health Warning)">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight: 700;">5. Target Upgrade</label>
+                    <input type="text" id="wlAddTargetUpgrade" class="form-control" maxlength="255" placeholder="Contoh: Tambah HDD 4TB SkyHawk / Upgrade ke Core i5 + SSD">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label style="font-weight: 700;">6. Catatan / Alasan Upgrade</label>
+                    <textarea id="wlAddNotes" class="form-control" rows="2" placeholder="Contoh: Rekaman NVR saat ini hanya bertahan 5 hari..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                <button type="button" id="wlBtnSubmitAddDevice" class="btn btn-primary" style="font-weight: 700;" disabled>
+                    <i class="fa fa-plus-circle"></i> Masukkan ke Waiting List
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Modal: Selesaikan Item Waiting List --}}
+<div class="modal fade" id="wlCompleteModal" tabindex="-1" role="dialog" aria-labelledby="wlCompleteModalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background: #065f46; color: #fff;">
+                <button type="button" class="close" data-dismiss="modal" style="color: #fff; opacity: 0.8;">&times;</button>
+                <h4 class="modal-title" id="wlCompleteModalLabel" style="font-weight: 700;">
+                    <i class="fa fa-check-circle"></i> Selesaikan Upgrade Hardware
+                </h4>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="wlCompleteId" value="">
+                <div class="wl-selected-box">
+                    <div>
+                        <span id="wlCompTag" class="badge-tag"></span>
+                        <strong id="wlCompName" style="margin-left: 6px;"></strong>
+                    </div>
+                    <div style="font-size: 12px; color: #64748b; margin-top: 6px;">
+                        <strong>Jenis:</strong> <span id="wlCompType"></span> &bull;
+                        <strong>Kondisi Awal:</strong> <span id="wlCompBefore"></span>
+                    </div>
+                    <div id="wlCompTargetWrap" style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                        <strong>Target Rencana:</strong> <span id="wlCompTarget"></span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight: 700;">Spek / Kondisi Sesudah Upgrade <span class="text-danger">*</span></label>
+                    <input type="text" id="wlCompleteSpecAfter" class="form-control" maxlength="255" placeholder="Contoh: 2x HDD 4TB Surveillance (Total 8TB)">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight: 700;">Catatan Penyelesaian <small class="text-muted">(opsional)</small></label>
+                    <textarea id="wlCompleteNotes" class="form-control" rows="2" placeholder="Contoh: HDD terpasang di Bay 2, rekaman normal..."></textarea>
+                </div>
+
+                <div class="checkbox" style="margin-bottom: 0;">
+                    <label style="font-weight: 600;">
+                        <input type="checkbox" id="wlCompleteCreateMaint" checked>
+                        Catat otomatis ke Maintenance Report Snipe-IT (Tipe: Upgrade, Supplier: INTERN - PT BESTARI MULIA)
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                <button type="button" id="wlBtnSubmitComplete" class="btn btn-success" style="font-weight: 700;">
+                    <i class="fa fa-check"></i> Konfirmasi Selesai
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -694,6 +942,257 @@ document.addEventListener('DOMContentLoaded', function () {
                     alert((res && res.message) ? res.message : 'Gagal mengeluarkan aset.');
                 }
             });
+        });
+    });
+
+    // === Modal Tambah Perangkat ===
+    var selectedAsset = null;
+    var specBeforeManual = false;
+    var searchTimer = null;
+    var searchInput = document.getElementById('wlAssetSearchInput');
+    var searchResults = document.getElementById('wlAssetSearchResults');
+    var selectedBox = document.getElementById('wlSelectedAssetBox');
+    var typeSelect = document.getElementById('wlAddUpgradeType');
+    var specBeforeInput = document.getElementById('wlAddSpecBefore');
+    var submitAddBtn = document.getElementById('wlBtnSubmitAddDevice');
+    var dupWarnEl = document.getElementById('wlSelDuplicateWarn');
+
+    var specPlaceholders = {
+        processor: 'Contoh: Intel Pentium G3250 @ 3.20GHz',
+        disk: 'Contoh NVR/PC: 1x HDD 2TB (Penuh / Health Warning)',
+        ram: 'Contoh: DDR4 4GB Single Channel',
+        network: 'Contoh: Switch 100Mbps / UPS 600VA Baterai Drop',
+        other: 'Contoh: PSU 350W / Fan Pendingin Berisik'
+    };
+
+    function refreshSelectedAssetState() {
+        var t = typeSelect.value;
+        specBeforeInput.placeholder = specPlaceholders[t] || '';
+        if (!selectedAsset) {
+            submitAddBtn.disabled = true;
+            dupWarnEl.style.display = 'none';
+            return;
+        }
+        if (!specBeforeManual) {
+            specBeforeInput.value = (selectedAsset.specs && selectedAsset.specs[t]) ? selectedAsset.specs[t] : '';
+        }
+        var already = (selectedAsset.active_waiting_types || []).indexOf(t) !== -1;
+        if (already) {
+            dupWarnEl.textContent = 'Perangkat ini sudah ada di Waiting List Aktif untuk jenis "' + typeSelect.options[typeSelect.selectedIndex].text + '". Pilih jenis upgrade lain.';
+            dupWarnEl.style.display = 'block';
+            submitAddBtn.disabled = true;
+        } else {
+            dupWarnEl.style.display = 'none';
+            submitAddBtn.disabled = false;
+        }
+    }
+
+    function selectAssetForModal(asset) {
+        selectedAsset = asset;
+        specBeforeManual = false;
+        document.getElementById('wlSelTag').textContent = asset.asset_tag;
+        document.getElementById('wlSelName').textContent = asset.asset_name;
+        document.getElementById('wlSelMeta').textContent =
+            (asset.category_name || '-') + ' • ' + (asset.model_name || '-') +
+            ' | ' + (asset.company_name || '-') + ' - ' + (asset.location_name || '-') +
+            ' | User: ' + (asset.assigned_user || '-');
+        selectedBox.style.display = 'block';
+        searchResults.style.display = 'none';
+        refreshSelectedAssetState();
+    }
+
+    function runAssetSearch(q) {
+        searchResults.style.display = 'block';
+        searchResults.innerHTML = '<div style="padding: 10px 12px; color: #64748b; font-size: 12px;"><i class="fa fa-spinner fa-spin"></i> Mencari aset di BMSnipe-IT...</div>';
+        fetch('{{ route('hardware.upgrade_waiting_list.search_assets') }}?q=' + encodeURIComponent(q || ''), {
+            headers: { 'Accept': 'application/json' }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            var list = (res && res.assets) ? res.assets : [];
+            if (list.length === 0) {
+                searchResults.innerHTML = '<div style="padding: 12px; color: #94a3b8; font-size: 12px; text-align: center;">Tidak ada aset aktif yang cocok.</div>';
+                return;
+            }
+            searchResults.innerHTML = '';
+            list.forEach(function (a) {
+                var row = document.createElement('div');
+                row.className = 'wl-asset-picker-item';
+                var activeBadges = (a.active_waiting_types && a.active_waiting_types.length > 0)
+                    ? '<span class="label label-warning">Antre: ' + a.active_waiting_types.join(', ') + '</span>'
+                    : '';
+                row.innerHTML =
+                    '<div>' +
+                        '<div><span class="badge-tag">' + escapeHtml(a.asset_tag) + '</span> <strong style="margin-left: 6px;">' + escapeHtml(a.asset_name) + '</strong></div>' +
+                        '<div style="font-size: 11px; color: #64748b; margin-top: 2px;">' +
+                            escapeHtml(a.category_name + ' • ' + a.model_name + ' | ' + a.company_name + ' - ' + a.location_name) +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="text-align: right; flex-shrink: 0;">' + activeBadges + '</div>';
+                row.addEventListener('click', function () {
+                    selectAssetForModal(a);
+                });
+                searchResults.appendChild(row);
+            });
+        })
+        .catch(function () {
+            searchResults.innerHTML = '<div style="padding: 12px; color: #dc2626; font-size: 12px;">Gagal memuat daftar aset.</div>';
+        });
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    document.getElementById('btnOpenAddDeviceModal').addEventListener('click', function () {
+        selectedAsset = null;
+        specBeforeManual = false;
+        searchInput.value = '';
+        specBeforeInput.value = '';
+        document.getElementById('wlAddTargetUpgrade').value = '';
+        document.getElementById('wlAddNotes').value = '';
+        document.getElementById('wlAddPriority').value = 'medium';
+        selectedBox.style.display = 'none';
+        submitAddBtn.disabled = true;
+        $('#wlAddModal').modal('show');
+        runAssetSearch('');
+        setTimeout(function () { searchInput.focus(); }, 300);
+    });
+
+    document.getElementById('wlBtnClearSelected').addEventListener('click', function () {
+        selectedAsset = null;
+        specBeforeManual = false;
+        specBeforeInput.value = '';
+        selectedBox.style.display = 'none';
+        refreshSelectedAssetState();
+        runAssetSearch(searchInput.value);
+    });
+
+    document.getElementById('wlBtnDoSearchAsset').addEventListener('click', function () {
+        runAssetSearch(searchInput.value);
+    });
+
+    searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () {
+            runAssetSearch(searchInput.value);
+        }, 280);
+    });
+
+    searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(searchTimer);
+            runAssetSearch(searchInput.value);
+        }
+    });
+
+    typeSelect.addEventListener('change', function () {
+        specBeforeManual = false;
+        refreshSelectedAssetState();
+    });
+
+    specBeforeInput.addEventListener('input', function () {
+        specBeforeManual = true;
+    });
+
+    submitAddBtn.addEventListener('click', function () {
+        if (!selectedAsset) return;
+        submitAddBtn.disabled = true;
+        submitAddBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Menyimpan...';
+        fetch('{{ route('hardware.upgrade_waiting_list.add') }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                asset_ids: [selectedAsset.id],
+                upgrade_type: typeSelect.value,
+                spec_before: specBeforeInput.value,
+                priority: document.getElementById('wlAddPriority').value,
+                target_upgrade: document.getElementById('wlAddTargetUpgrade').value,
+                notes: document.getElementById('wlAddNotes').value
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (res && res.success) {
+                window.location.href = '{{ route('hardware.upgrade_waiting_list', ['tab' => 'waiting']) }}';
+            } else {
+                submitAddBtn.disabled = false;
+                submitAddBtn.innerHTML = '<i class="fa fa-plus-circle"></i> Masukkan ke Waiting List';
+                alert((res && res.message) ? res.message : 'Gagal menambahkan perangkat.');
+            }
+        })
+        .catch(function () {
+            submitAddBtn.disabled = false;
+            submitAddBtn.innerHTML = '<i class="fa fa-plus-circle"></i> Masukkan ke Waiting List';
+            alert('Kesalahan jaringan.');
+        });
+    });
+
+    // === Modal Selesaikan Item ===
+    document.querySelectorAll('.wl-btn-complete').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var row = btn.closest('tr');
+            document.getElementById('wlCompleteId').value = row.getAttribute('data-wl-id');
+            document.getElementById('wlCompTag').textContent = row.getAttribute('data-asset-tag');
+            document.getElementById('wlCompName').textContent = row.getAttribute('data-asset-name');
+            document.getElementById('wlCompType').textContent = row.getAttribute('data-type-label');
+            document.getElementById('wlCompBefore').textContent = row.getAttribute('data-before');
+            var targetVal = row.getAttribute('data-target') || '';
+            document.getElementById('wlCompTarget').textContent = targetVal || '-';
+            document.getElementById('wlCompleteSpecAfter').value = targetVal;
+            document.getElementById('wlCompleteNotes').value = '';
+            document.getElementById('wlCompleteCreateMaint').checked = true;
+            $('#wlCompleteModal').modal('show');
+        });
+    });
+
+    var submitCompleteBtn = document.getElementById('wlBtnSubmitComplete');
+    submitCompleteBtn.addEventListener('click', function () {
+        var id = document.getElementById('wlCompleteId').value;
+        var specAfter = document.getElementById('wlCompleteSpecAfter').value.trim();
+        if (!specAfter) {
+            alert('Spek / Kondisi Sesudah Upgrade wajib diisi.');
+            document.getElementById('wlCompleteSpecAfter').focus();
+            return;
+        }
+        submitCompleteBtn.disabled = true;
+        submitCompleteBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Memproses...';
+        fetch('{{ url('analisa/upgrade-waiting-list') }}/' + id + '/complete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                spec_after: specAfter,
+                completion_notes: document.getElementById('wlCompleteNotes').value,
+                create_maintenance: document.getElementById('wlCompleteCreateMaint').checked
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (res && res.success) {
+                window.location.reload();
+            } else {
+                submitCompleteBtn.disabled = false;
+                submitCompleteBtn.innerHTML = '<i class="fa fa-check"></i> Konfirmasi Selesai';
+                alert((res && res.message) ? res.message : 'Gagal menyelesaikan item.');
+            }
+        })
+        .catch(function () {
+            submitCompleteBtn.disabled = false;
+            submitCompleteBtn.innerHTML = '<i class="fa fa-check"></i> Konfirmasi Selesai';
+            alert('Kesalahan jaringan.');
         });
     });
 });

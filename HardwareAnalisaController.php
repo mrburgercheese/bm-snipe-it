@@ -5,9 +5,82 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Asset;
+use App\Models\Maintenance;
+use App\Observers\MaintenanceObserver;
 
 class HardwareAnalisaController extends Controller
 {
+    /**
+     * Daftar resmi jenis upgrade hardware (Single Source of Truth)
+     */
+    public static function upgradeTypes(): array
+    {
+        return [
+            'processor' => [
+                'label' => 'Processor / CPU',
+                'short' => 'Processor',
+                'badge' => 'label-warning',
+                'color' => '#b45309',
+                'bg' => '#fef3c7',
+                'icon' => 'fas fa-microchip',
+            ],
+            'disk' => [
+                'label' => 'Disk / Storage',
+                'short' => 'Disk / Storage',
+                'badge' => 'label-info',
+                'color' => '#0369a1',
+                'bg' => '#e0f2fe',
+                'icon' => 'fas fa-hdd',
+            ],
+            'ram' => [
+                'label' => 'RAM / Memori',
+                'short' => 'RAM',
+                'badge' => 'label-primary',
+                'color' => '#4338ca',
+                'bg' => '#e0e7ff',
+                'icon' => 'fas fa-memory',
+            ],
+            'network' => [
+                'label' => 'Network / Power',
+                'short' => 'Network / Power',
+                'badge' => 'label-success',
+                'color' => '#047857',
+                'bg' => '#d1fae5',
+                'icon' => 'fas fa-network-wired',
+            ],
+            'other' => [
+                'label' => 'Hardware Lainnya',
+                'short' => 'Lainnya',
+                'badge' => 'label-default',
+                'color' => '#475569',
+                'bg' => '#f1f5f9',
+                'icon' => 'fas fa-tools',
+            ],
+        ];
+    }
+
+    /**
+     * Ambil ringkasan spesifikasi saat ini dari custom field Snipe-IT sesuai jenis upgrade
+     */
+    private function resolveAssetSpecForUpgradeType(object $asset, string $upgradeType): string
+    {
+        if ($upgradeType === 'processor') {
+            return trim((string) ($asset->_snipeit_jenis_processor_12 ?? ''));
+        }
+        if ($upgradeType === 'disk') {
+            $d1 = trim(trim((string) ($asset->_snipeit_jenis_disk_10 ?? '')) . ' ' . trim((string) ($asset->_snipeit_kapasitas_disk_9 ?? '')));
+            $d2 = trim(trim((string) ($asset->_snipeit_jenis_disk_2_13 ?? '')) . ' ' . trim((string) ($asset->_snipeit_kapasitas_disk_2_14 ?? '')));
+            return implode(' + ', array_filter([$d1, $d2]));
+        }
+        if ($upgradeType === 'ram') {
+            return trim(trim((string) ($asset->_snipeit_jenis_ram_5 ?? '')) . ' ' . trim((string) ($asset->_snipeit_kapasitas_ram_4 ?? '')));
+        }
+        if ($upgradeType === 'network') {
+            $ip = trim((string) ($asset->_snipeit_ip_address_2 ?? ''));
+            return $ip !== '' ? 'IP: ' . $ip : '';
+        }
+        return '';
+    }
     /**
      * Tampilkan Halaman Analisa Hardware Dinamis (Pemetaan Processor & Peremajaan Pentium/Legacy)
      */
@@ -180,6 +253,7 @@ class HardwareAnalisaController extends Controller
 
         $waitingAssetIds = DB::table('bm_upgrade_waiting_list')
             ->where('status', 'waiting')
+            ->where('upgrade_type', 'processor')
             ->pluck('asset_id')
             ->toArray();
 
@@ -754,12 +828,14 @@ class HardwareAnalisaController extends Controller
     }
 
     /**
-     * Halaman Waiting List Upgrade Processor & Riwayat Selesai
+     * Halaman Waiting List Upgrade Hardware & Riwayat Selesai
      */
     public function upgradeWaitingList(Request $request)
     {
         $prefix = DB::getTablePrefix();
+        $upgradeTypes = self::upgradeTypes();
         $tab = in_array($request->input('tab'), ['waiting', 'completed', 'snapshots']) ? $request->input('tab') : 'waiting';
+        $upgradeType = array_key_exists((string) $request->input('upgrade_type'), $upgradeTypes) ? (string) $request->input('upgrade_type') : 'all';
         $companyId = $request->input('company_id', 'all');
         $locationId = $request->input('location_id', 'all');
         $priority = $request->input('priority', 'all');
@@ -807,6 +883,7 @@ class HardwareAnalisaController extends Controller
                     'items',
                     'snapshots',
                     'tab',
+                    'upgradeTypes',
                     'totalWaiting',
                     'highPriority',
                     'completedThisMonth',
@@ -827,6 +904,8 @@ class HardwareAnalisaController extends Controller
                 'items',
                 'snapshots',
                 'tab',
+                'upgradeTypes',
+                'upgradeType',
                 'companyId',
                 'locationId',
                 'priority',
@@ -845,6 +924,7 @@ class HardwareAnalisaController extends Controller
         $query = DB::table('bm_upgrade_waiting_list as wl')
             ->join('assets', 'wl.asset_id', '=', 'assets.id')
             ->leftJoin('models', 'assets.model_id', '=', 'models.id')
+            ->leftJoin('categories', 'models.category_id', '=', 'categories.id')
             ->leftJoin('companies', 'assets.company_id', '=', 'companies.id')
             ->leftJoin('locations', 'assets.location_id', '=', 'locations.id')
             ->leftJoin('users as assigned_u', function ($join) {
@@ -855,6 +935,9 @@ class HardwareAnalisaController extends Controller
             ->leftJoin('users as completed_u', 'wl.completed_by', '=', 'completed_u.id')
             ->where('wl.status', $tab);
 
+        if ($upgradeType !== 'all') {
+            $query->where('wl.upgrade_type', $upgradeType);
+        }
         if ($companyId && $companyId !== 'all') {
             $query->where('assets.company_id', $companyId);
         }
@@ -868,6 +951,10 @@ class HardwareAnalisaController extends Controller
             $query->where(function ($q) use ($search, $prefix) {
                 $q->where('assets.asset_tag', 'LIKE', "%{$search}%")
                   ->orWhere('assets.name', 'LIKE', "%{$search}%")
+                  ->orWhere('models.name', 'LIKE', "%{$search}%")
+                  ->orWhere('categories.name', 'LIKE', "%{$search}%")
+                  ->orWhere('wl.spec_before', 'LIKE', "%{$search}%")
+                  ->orWhere('wl.spec_after', 'LIKE', "%{$search}%")
                   ->orWhere('wl.cpu_before', 'LIKE', "%{$search}%")
                   ->orWhere('wl.cpu_after', 'LIKE', "%{$search}%")
                   ->orWhere('wl.target_upgrade', 'LIKE', "%{$search}%")
@@ -880,6 +967,9 @@ class HardwareAnalisaController extends Controller
         $selectFields = [
             'wl.id',
             'wl.asset_id',
+            'wl.upgrade_type',
+            'wl.spec_before',
+            'wl.spec_after',
             'wl.cpu_before',
             'wl.cpu_after',
             'wl.ram_before',
@@ -891,12 +981,15 @@ class HardwareAnalisaController extends Controller
             'wl.maintenance_id',
             'wl.completed_at',
             'wl.created_at',
+            DB::raw("COALESCE(NULLIF(" . $prefix . "wl.spec_before, ''), " . $prefix . "wl.cpu_before) as display_before"),
+            DB::raw("COALESCE(NULLIF(" . $prefix . "wl.spec_after, ''), " . $prefix . "wl.cpu_after) as display_after"),
             'assets.asset_tag',
             'assets.name as asset_name',
             'assets._snipeit_jenis_processor_12 as current_cpu',
             'assets._snipeit_jenis_ram_5 as current_ram',
             'assets.deleted_at as asset_deleted_at',
             'models.name as model_name',
+            'categories.name as category_name',
             'companies.name as company_name',
             'locations.name as location_name',
             DB::raw("CONCAT(" . $prefix . "assigned_u.first_name, ' ', COALESCE(" . $prefix . "assigned_u.last_name, '')) as assigned_user"),
@@ -921,6 +1014,7 @@ class HardwareAnalisaController extends Controller
                 'items',
                 'snapshots',
                 'tab',
+                'upgradeTypes',
                 'totalWaiting',
                 'highPriority',
                 'completedThisMonth',
@@ -942,6 +1036,8 @@ class HardwareAnalisaController extends Controller
             'items',
             'snapshots',
             'tab',
+            'upgradeTypes',
+            'upgradeType',
             'companyId',
             'locationId',
             'priority',
@@ -958,11 +1054,108 @@ class HardwareAnalisaController extends Controller
     }
 
     /**
+     * Endpoint AJAX pencarian seluruh aset aktif Snipe-IT untuk modal "+ Tambah Perangkat"
+     */
+    public function searchWaitingListAssets(Request $request)
+    {
+        $prefix = DB::getTablePrefix();
+        $q = trim((string) $request->input('q', ''));
+
+        $query = DB::table('assets as a')
+            ->leftJoin('models as md', 'a.model_id', '=', 'md.id')
+            ->leftJoin('categories as cat', 'md.category_id', '=', 'cat.id')
+            ->leftJoin('companies as com', 'a.company_id', '=', 'com.id')
+            ->leftJoin('locations as loc', 'a.location_id', '=', 'loc.id')
+            ->leftJoin('users as u', function ($join) {
+                $join->on('a.assigned_to', '=', 'u.id')
+                     ->where('a.assigned_type', '=', 'App\\Models\\User');
+            })
+            ->whereNull('a.deleted_at')
+            ->select([
+                'a.id',
+                'a.asset_tag',
+                'a.name as asset_name',
+                'a.serial',
+                'md.name as model_name',
+                'cat.name as category_name',
+                'com.name as company_name',
+                'loc.name as location_name',
+                'a._snipeit_jenis_processor_12',
+                'a._snipeit_jenis_ram_5',
+                'a._snipeit_kapasitas_ram_4',
+                'a._snipeit_jenis_disk_10',
+                'a._snipeit_kapasitas_disk_9',
+                'a._snipeit_jenis_disk_2_13',
+                'a._snipeit_kapasitas_disk_2_14',
+                'a._snipeit_ip_address_2',
+                DB::raw("CONCAT(" . $prefix . "u.first_name, ' ', COALESCE(" . $prefix . "u.last_name, '')) as assigned_user"),
+            ]);
+
+        if ($q !== '') {
+            $like = '%' . $q . '%';
+            $query->where(function ($sub) use ($like, $prefix) {
+                $sub->where('a.asset_tag', 'LIKE', $like)
+                    ->orWhere('a.name', 'LIKE', $like)
+                    ->orWhere('a.serial', 'LIKE', $like)
+                    ->orWhere('md.name', 'LIKE', $like)
+                    ->orWhere('cat.name', 'LIKE', $like)
+                    ->orWhere('loc.name', 'LIKE', $like)
+                    ->orWhere('com.name', 'LIKE', $like)
+                    ->orWhere(DB::raw("CONCAT(" . $prefix . "u.first_name, ' ', COALESCE(" . $prefix . "u.last_name, ''))"), 'LIKE', $like);
+            });
+        }
+
+        $rows = $query->orderBy('a.asset_tag', 'ASC')->limit(25)->get();
+        $ids = $rows->pluck('id')->toArray();
+
+        $activeByAsset = [];
+        if (! empty($ids)) {
+            $activeRows = DB::table('bm_upgrade_waiting_list')
+                ->whereIn('asset_id', $ids)
+                ->where('status', 'waiting')
+                ->get(['asset_id', 'upgrade_type']);
+            foreach ($activeRows as $ar) {
+                $activeByAsset[(int) $ar->asset_id][] = $ar->upgrade_type;
+            }
+        }
+
+        $results = $rows->map(function ($a) use ($activeByAsset) {
+            return [
+                'id' => (int) $a->id,
+                'asset_tag' => $a->asset_tag,
+                'asset_name' => $a->asset_name ?: ($a->model_name ?: 'Asset #' . $a->id),
+                'serial' => $a->serial ?: '-',
+                'model_name' => $a->model_name ?: '-',
+                'category_name' => $a->category_name ?: '-',
+                'company_name' => $a->company_name ?: '-',
+                'location_name' => $a->location_name ?: '-',
+                'assigned_user' => trim((string) $a->assigned_user) ?: 'Belum Digunakan',
+                'active_waiting_types' => array_values(array_unique($activeByAsset[(int) $a->id] ?? [])),
+                'specs' => [
+                    'processor' => $this->resolveAssetSpecForUpgradeType($a, 'processor'),
+                    'disk' => $this->resolveAssetSpecForUpgradeType($a, 'disk'),
+                    'ram' => $this->resolveAssetSpecForUpgradeType($a, 'ram'),
+                    'network' => $this->resolveAssetSpecForUpgradeType($a, 'network'),
+                    'other' => '',
+                ],
+            ];
+        });
+
+        return response()->json(['success' => true, 'assets' => $results]);
+    }
+
+    /**
      * Tambahkan 1 atau banyak aset ke Waiting List Upgrade
      */
     public function addToWaitingList(Request $request)
     {
-        $assetIds = $request->input('asset_ids', []);
+        $upgradeTypes = self::upgradeTypes();
+        $upgradeType = (string) $request->input('upgrade_type', 'processor');
+        if (! array_key_exists($upgradeType, $upgradeTypes)) {
+            $upgradeType = 'processor';
+        }
+
+        $assetIds = $request->input('asset_ids', $request->input('asset_id', []));
         if (! is_array($assetIds)) {
             $assetIds = [$assetIds];
         }
@@ -977,6 +1170,7 @@ class HardwareAnalisaController extends Controller
 
         $existingWaiting = DB::table('bm_upgrade_waiting_list')
             ->whereIn('asset_id', $assetIds)
+            ->where('upgrade_type', $upgradeType)
             ->where('status', 'waiting')
             ->pluck('asset_id')
             ->toArray();
@@ -984,20 +1178,41 @@ class HardwareAnalisaController extends Controller
         $assets = DB::table('assets')
             ->whereIn('id', $assetIds)
             ->whereNull('deleted_at')
-            ->get(['id', '_snipeit_jenis_processor_12', '_snipeit_jenis_ram_5']);
+            ->get([
+                'id',
+                '_snipeit_jenis_processor_12',
+                '_snipeit_jenis_ram_5',
+                '_snipeit_kapasitas_ram_4',
+                '_snipeit_jenis_disk_10',
+                '_snipeit_kapasitas_disk_9',
+                '_snipeit_jenis_disk_2_13',
+                '_snipeit_kapasitas_disk_2_14',
+                '_snipeit_ip_address_2',
+            ]);
 
         $now = now();
         $userId = auth()->id() ?? 2;
+        $manualSpecBefore = trim((string) $request->input('spec_before', ''));
         $inserted = 0;
 
         foreach ($assets as $asset) {
             if (in_array((int) $asset->id, $existingWaiting, true)) {
                 continue;
             }
+            $autoSpec = $this->resolveAssetSpecForUpgradeType($asset, $upgradeType);
+            $specBefore = ($manualSpecBefore !== '' && count($assetIds) === 1) ? $manualSpecBefore : $autoSpec;
+            $specBeforeDisplay = $specBefore !== '' ? mb_substr($specBefore, 0, 255) : '-';
+
             DB::table('bm_upgrade_waiting_list')->insert([
                 'asset_id' => $asset->id,
-                'cpu_before' => trim((string) ($asset->_snipeit_jenis_processor_12 ?? '')) ?: '-',
-                'ram_before' => trim((string) ($asset->_snipeit_jenis_ram_5 ?? '')) ?: null,
+                'upgrade_type' => $upgradeType,
+                'spec_before' => $specBeforeDisplay,
+                'cpu_before' => $upgradeType === 'processor'
+                    ? (trim((string) ($asset->_snipeit_jenis_processor_12 ?? '')) ?: $specBeforeDisplay)
+                    : $specBeforeDisplay,
+                'ram_before' => in_array($upgradeType, ['processor', 'ram'], true)
+                    ? (trim((string) ($asset->_snipeit_jenis_ram_5 ?? '')) ?: null)
+                    : null,
                 'priority' => in_array($request->input('priority'), ['high', 'medium', 'low']) ? $request->input('priority') : 'medium',
                 'target_upgrade' => trim((string) $request->input('target_upgrade', '')) ?: null,
                 'notes' => trim((string) $request->input('notes', '')) ?: null,
@@ -1009,15 +1224,118 @@ class HardwareAnalisaController extends Controller
             $inserted++;
         }
 
+        $typeLabel = $upgradeTypes[$upgradeType]['short'];
         $msg = $inserted > 0
-            ? "{$inserted} aset berhasil dimasukkan ke Waiting List Upgrade."
-            : 'Seluruh aset yang dipilih sudah berada di dalam Waiting List.';
+            ? "{$inserted} aset ({$typeLabel}) berhasil dimasukkan ke Waiting List Upgrade."
+            : "Aset yang dipilih sudah berada di dalam Waiting List untuk jenis {$typeLabel}.";
 
         if ($request->expectsJson()) {
             return response()->json(['success' => true, 'inserted' => $inserted, 'message' => $msg]);
         }
 
         return redirect()->back()->with('success', $msg);
+    }
+
+    /**
+     * Selesaikan item Waiting List secara manual (mendukung semua jenis: Disk NVR, RAM, Network, Lainnya, maupun Processor)
+     */
+    public function completeWaitingListItem(Request $request, $id)
+    {
+        $row = DB::table('bm_upgrade_waiting_list')
+            ->where('id', (int) $id)
+            ->where('status', 'waiting')
+            ->first();
+
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Item Waiting List tidak ditemukan atau sudah selesai.'], 404);
+        }
+
+        $upgradeTypes = self::upgradeTypes();
+        $typeKey = array_key_exists((string) ($row->upgrade_type ?? 'processor'), $upgradeTypes)
+            ? (string) $row->upgrade_type
+            : 'other';
+        $typeMeta = $upgradeTypes[$typeKey];
+
+        $specAfter = trim((string) $request->input('spec_after', ''));
+        if ($specAfter === '') {
+            return response()->json(['success' => false, 'message' => 'Spek / Kondisi Sesudah wajib diisi.'], 422);
+        }
+        $specAfter = mb_substr($specAfter, 0, 255);
+
+        $completionNotes = trim((string) $request->input('completion_notes', ''));
+        $createMaintenance = $request->boolean('create_maintenance', true);
+        $userId = auth()->id() ?? 2;
+        $today = date('Y-m-d');
+
+        $beforeDisplay = trim((string) ($row->spec_before ?: $row->cpu_before ?: '-'));
+        $maintenanceId = null;
+
+        if ($createMaintenance) {
+            $maintNotes = [
+                "Upgrade selesai dari Waiting List Upgrade ({$typeMeta['label']}):",
+                "- Kondisi Awal: {$beforeDisplay}",
+                "- Kondisi Sesudah: {$specAfter}",
+            ];
+            if (! empty($row->target_upgrade)) {
+                $maintNotes[] = "- Target Rencana: {$row->target_upgrade}";
+            }
+            if ($completionNotes !== '') {
+                $maintNotes[] = "- Catatan: {$completionNotes}";
+            } elseif (! empty($row->notes)) {
+                $maintNotes[] = "- Catatan: {$row->notes}";
+            }
+
+            MaintenanceObserver::$suppressTelegram = true;
+            try {
+                $maintenance = new Maintenance();
+                $maintenance->asset_id = $row->asset_id;
+                $maintenance->supplier_id = 2; // INTERN - PT BESTARI MULIA
+                $maintenance->asset_maintenance_type = 'Upgrade';
+                $maintenance->name = 'UPGRADE HARDWARE - ' . strtoupper($typeMeta['short']);
+                $maintenance->is_warranty = 0;
+                $maintenance->start_date = $today;
+                $maintenance->completion_date = $today;
+                $maintenance->cost = 0;
+                $maintenance->notes = implode("\n", $maintNotes);
+                $maintenance->created_by = $userId;
+                $maintenance->save();
+                $maintenanceId = $maintenance->id;
+            } finally {
+                MaintenanceObserver::$suppressTelegram = false;
+            }
+        }
+
+        $finalNotes = $row->notes;
+        if ($completionNotes !== '') {
+            $finalNotes = trim((string) $row->notes) !== ''
+                ? trim((string) $row->notes) . "\n[Selesai] " . $completionNotes
+                : $completionNotes;
+        }
+
+        $updatePayload = [
+            'status' => 'completed',
+            'spec_after' => $specAfter,
+            'notes' => $finalNotes,
+            'maintenance_id' => $maintenanceId,
+            'completed_by' => $userId,
+            'completed_at' => now(),
+            'updated_at' => now(),
+        ];
+        if ($typeKey === 'processor') {
+            $updatePayload['cpu_after'] = $specAfter;
+        }
+
+        DB::table('bm_upgrade_waiting_list')
+            ->where('id', (int) $id)
+            ->update($updatePayload);
+
+        return response()->json([
+            'success' => true,
+            'maintenance_id' => $maintenanceId,
+            'message' => $maintenanceId
+                ? "Item ditandai Selesai dan dicatat ke Maintenance #{$maintenanceId}."
+                : 'Item berhasil ditandai Selesai.',
+        ]);
     }
 
     /**
@@ -1108,6 +1426,9 @@ class HardwareAnalisaController extends Controller
                 ->leftJoin('locations', 'assets.location_id', '=', 'locations.id')
                 ->select([
                     'wl.asset_id',
+                    'wl.upgrade_type',
+                    'wl.spec_before',
+                    'wl.spec_after',
                     'wl.cpu_before',
                     'wl.cpu_after',
                     'wl.priority',
@@ -1154,17 +1475,22 @@ class HardwareAnalisaController extends Controller
             } else {
                 $newAddedCount++;
             }
+            $beforeVal = trim((string) ($r->spec_before ?: $r->cpu_before ?: '-'));
+            $afterVal = trim((string) ($r->spec_after ?: $r->cpu_after ?: '-'));
             $details[] = [
                 'result' => 'completed',
                 'origin' => $isCarryover ? 'carryover' : 'new',
                 'asset_id' => $r->asset_id,
+                'upgrade_type' => $r->upgrade_type ?? 'processor',
                 'asset_tag' => $r->asset_tag,
                 'asset_name' => $r->asset_name,
                 'company_name' => $r->company_name,
                 'location_name' => $r->location_name,
                 'priority' => $r->priority,
-                'cpu_before' => $r->cpu_before,
-                'cpu_after' => $r->cpu_after,
+                'spec_before' => $beforeVal,
+                'spec_after' => $afterVal,
+                'cpu_before' => $beforeVal,
+                'cpu_after' => $afterVal,
                 'target_upgrade' => $r->target_upgrade,
                 'notes' => $r->notes,
                 'maintenance_id' => $r->maintenance_id,
@@ -1178,16 +1504,20 @@ class HardwareAnalisaController extends Controller
             } else {
                 $newAddedCount++;
             }
+            $beforeVal = trim((string) ($r->spec_before ?: $r->cpu_before ?: '-'));
             $details[] = [
                 'result' => 'waiting',
                 'origin' => $isCarryover ? 'carryover' : 'new',
                 'asset_id' => $r->asset_id,
+                'upgrade_type' => $r->upgrade_type ?? 'processor',
                 'asset_tag' => $r->asset_tag,
                 'asset_name' => $r->asset_name,
                 'company_name' => $r->company_name,
                 'location_name' => $r->location_name,
                 'priority' => $r->priority,
-                'cpu_before' => $r->cpu_before,
+                'spec_before' => $beforeVal,
+                'spec_after' => null,
+                'cpu_before' => $beforeVal,
                 'cpu_after' => null,
                 'target_upgrade' => $r->target_upgrade,
                 'notes' => $r->notes,

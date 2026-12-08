@@ -101,6 +101,7 @@ class AssetObserver
 
             $waiting = DB::table('bm_upgrade_waiting_list')
                 ->where('asset_id', $asset->id)
+                ->where('upgrade_type', 'processor')
                 ->where('status', 'waiting')
                 ->first();
 
@@ -108,7 +109,8 @@ class AssetObserver
                 return;
             }
 
-            $cpuBefore = trim((string) $waiting->cpu_before) !== '' ? trim((string) $waiting->cpu_before) : ($oldCpuAttr !== '' ? $oldCpuAttr : '-');
+            $rawBefore = trim((string) ($waiting->spec_before ?: $waiting->cpu_before));
+            $cpuBefore = $rawBefore !== '' ? $rawBefore : ($oldCpuAttr !== '' ? $oldCpuAttr : '-');
             $oldRam = trim((string) ($waiting->ram_before ?? $asset->getRawOriginal('_snipeit_jenis_ram_5') ?? ''));
             $newRam = trim((string) ($asset->_snipeit_jenis_ram_5 ?? ''));
             $ramChanged = ($newRam !== '' && $newRam !== $oldRam);
@@ -147,6 +149,7 @@ class AssetObserver
                 ->where('id', $waiting->id)
                 ->update([
                     'status' => 'completed',
+                    'spec_after' => $newCpu,
                     'cpu_after' => $newCpu,
                     'ram_after' => $ramChanged ? $newRam : null,
                     'maintenance_id' => $maintenance->id,

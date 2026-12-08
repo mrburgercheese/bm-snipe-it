@@ -1454,6 +1454,27 @@
                                             <span>Cleaning Panel & Rack</span>
                                         </a>
                                     </li>
+                                    <li{!! (request()->routeIs(['analisa.fpb_maintenance.*']) ? ' class="active"' : '') !!}>
+                                        <a href="{{ route('analisa.fpb_maintenance.index') }}">
+                                            <i class="fas fa-clipboard-check text-green fa-fw"></i>
+                                            <span>Konfirmasi FPB Maintenance</span>
+                                            @php
+                                                $fpbPendingMenuCount = 0;
+                                                try {
+                                                    if (\Illuminate\Support\Facades\Schema::hasTable('bm_fpb_maintenance_queue')) {
+                                                        $fpbPendingMenuCount = \Illuminate\Support\Facades\DB::table('bm_fpb_maintenance_queue')->where('status', 'pending')->count();
+                                                    }
+                                                } catch (\Throwable $e) {
+                                                    $fpbPendingMenuCount = 0;
+                                                }
+                                            @endphp
+                                            @if($fpbPendingMenuCount > 0)
+                                                <span class="pull-right-container">
+                                                    <span class="label label-success pull-right">{{ $fpbPendingMenuCount }}</span>
+                                                </span>
+                                            @endif
+                                        </a>
+                                    </li>
                                 </ul>
                             </li>
                             <li class="treeview{{ ((request()->is('statuslabels/*') || request()->is(['hardware*', 'maintenances*', '*assets-mutation*'])) ? ' active menu-open' : '') }}">
@@ -2190,10 +2211,6 @@
                     return localStorageTheme;
                 }
 
-                if (systemSettingDark.matches) {
-                    return "dark";
-                }
-
                 return "light";
             }
 
@@ -2223,6 +2240,11 @@
             /**
              * 1. Grab what we need from the DOM and system settings on page load
              */
+
+            if (!localStorage.getItem("bm_light_default_v1")) {
+                localStorage.removeItem("theme");
+                localStorage.setItem("bm_light_default_v1", "1");
+            }
 
             const button = document.querySelector("[data-theme-toggle]");
             const localStorageTheme = localStorage.getItem("theme");
